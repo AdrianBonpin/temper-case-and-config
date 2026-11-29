@@ -131,3 +131,82 @@
  * x 109 rather than 111 — the right edge is what is aligned, and it holds. */
 #define TEMPER_USB_RIGHT_INSET 3
 #define TEMPER_USB_Y 1
+
+/*
+ * The Peripheral half's reserved corner, in panel pixels, transcribed from
+ * hud3.py's R4() (panel 128x32).
+ *
+ *     img = art.copy()
+ *     d.rectangle([82, 20, 127, 31], fill=0)      # clear the reserved corner
+ *     batt(d, 84, 21, 87, w=14, h=8, segs=3)
+ *     d.text((101, 21), "87", font=F8, fill=255)
+ *     bolt(d, 116, 21)
+ *
+ * The Artwork is drawn first and this corner over it, which is what hud3 does:
+ * it copies the picture and then clears the corner. So the Artwork *source* is
+ * allowed to be anything at all — the mockup's dog spans x 34..96 by y 1..30 and
+ * runs straight through this corner — and what the panel shows never has art
+ * inside it. The corner's own objects are children of one opaque box of exactly
+ * this size, which the graphics library clips them to, so nothing the corner
+ * draws can escape into the picture either.
+ *
+ * The corner is 46x12 because that is what is left of the last two 8 px text
+ * rows and a 9 px battery: it starts one pixel left of the battery outline and
+ * one row above it, and its bottom and right edges are the panel's.
+ */
+#define TEMPER_CORNER_X 82
+#define TEMPER_CORNER_Y 20
+#define TEMPER_CORNER_WIDTH 46
+#define TEMPER_CORNER_HEIGHT 12
+
+/* Battery outline: hud3 `batt(d, 84, 21, ..., w=14, h=8)`, whose
+ * `d.rectangle([x, y, x + w, y + h], outline=255)` is the inclusive box
+ * [84, 21, 98, 29] — 15 px wide, 9 px tall, a 1 px stroke. */
+#define TEMPER_CORNER_BATTERY_X 84
+#define TEMPER_CORNER_BATTERY_Y 21
+#define TEMPER_CORNER_BATTERY_WIDTH 15
+#define TEMPER_CORNER_BATTERY_HEIGHT 9
+
+/* Nub: `nub_h = max(2, h - 4) = 4`, so
+ * `[x + w + 1, y + (h - nub_h) // 2, x + w + 2, y + (h + nub_h) // 2]` is
+ * [99, 23, 100, 27] — 2 px wide, 5 px tall, centred on the outline. It ends at
+ * x 100, one pixel before the percentage starts. */
+#define TEMPER_CORNER_BATTERY_NUB_X 99
+#define TEMPER_CORNER_BATTERY_NUB_Y 23
+#define TEMPER_CORNER_BATTERY_NUB_WIDTH 2
+#define TEMPER_CORNER_BATTERY_NUB_HEIGHT 5
+
+/* Segmented Fill: `segs = 3`, `inner_w = w - 1 = 13`,
+ * `seg_w = (inner_w - (segs - 1)) // segs = 3`, segment i at
+ * `[x + 1 + i * (seg_w + 1), y + 2, ... + seg_w - 1, y + h - 2]` — 3 px wide,
+ * 5 px tall, at x = 85, 89, 93 and rows 23..27. Three segments rather than the
+ * central icon's four because the icon is two thirds the width. */
+#define TEMPER_CORNER_SEGMENT_COUNT 3
+#define TEMPER_CORNER_SEGMENT_X 85
+#define TEMPER_CORNER_SEGMENT_Y 23
+#define TEMPER_CORNER_SEGMENT_WIDTH 3
+#define TEMPER_CORNER_SEGMENT_HEIGHT 5
+#define TEMPER_CORNER_SEGMENT_STEP 4
+
+/* Percentage: hud3 `d.text((101, 21), "87", font=F8)` — the number alone, with
+ * no '%', because 101 + 5 + 5 + 5 + 7 + 1 + 5 is 129 and the panel is 128 wide.
+ * The digits are unambiguous beside a battery icon, and hud3 settled the same
+ * way. Montserrat 8 advances 5 px per digit where the mockup's font advanced
+ * less, so the widest reading is "100" at 15 px rather than the mockup's 13;
+ * that still ends at x 115, one pixel before the bolt.
+ *
+ * A label's box is one Montserrat 8 line (10 px) starting at y 21, so its ink
+ * lands on rows 24..28 — the mockup's 8 px font, given the same y, puts it
+ * there too. */
+#define TEMPER_CORNER_PERCENT_X 101
+#define TEMPER_CORNER_PERCENT_Y 21
+#define TEMPER_CORNER_PERCENT_MAX_WIDTH 15
+
+/* Charging Indicator: hud3 `bolt(d, 116, 21)` — the same 5x8 bolt as the
+ * central strip (display/icons.c), beside the number and outside the battery,
+ * so the level stays readable while the keyboard is plugged in. It ends at
+ * x 120 of 127. */
+#define TEMPER_CORNER_CHARGING_INDICATOR_X 116
+#define TEMPER_CORNER_CHARGING_INDICATOR_Y 21
+#define TEMPER_CORNER_CHARGING_INDICATOR_WIDTH 5
+#define TEMPER_CORNER_CHARGING_INDICATOR_HEIGHT 8

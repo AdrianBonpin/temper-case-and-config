@@ -1,0 +1,90 @@
+{
+  "data_size": 520,
+  "generated_by": "scripts/artwork/generate_artwork.py",
+  "note": "Generated from boards/shields/temper/art/*.png. Verified by scripts/artwork/check_generated.py.",
+  "panel": {
+    "height": 32,
+    "palette": [
+      0,
+      0,
+      0,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "stride": 16,
+    "width": 128
+  },
+  "pieces": {
+    "dog": {
+      "frame_count": 8,
+      "frame_delay_ms": 125,
+      "frames": [
+        {
+          "master": "dog-0.png",
+          "pixels_sha256": "67267a9551c84e83c32f5b36bbb1a58bee1a9ee22a305cea9e30bbc41c033ff6"
+        },
+        {
+          "master": "dog-1.png",
+          "pixels_sha256": "230da76cef95e801c0c52ed9449d265553247603021f373c56551aeb1da6b716"
+        },
+        {
+          "master": "dog-2.png",
+          "pixels_sha256": "c92ff409dadc525f3d5b19164094c47f1de7af250ebe623db82043f1a5d24a12"
+        },
+        {
+          "master": "dog-3.png",
+          "pixels_sha256": "85e7b5cd3053b9dfad9ab714487fbcb5bce9604ff3dc9233ee7aeb75be29018c"
+        },
+        {
+          "master": "dog-4.png",
+          "pixels_sha256": "cd7303e4cc1b9bedd7782a8be293e7aa65a5f1a0e9d791529e12361b010c7cd5"
+        },
+        {
+          "master": "dog-5.png",
+          "pixels_sha256": "fe5cb47dceef9887c0d46b433a0623903ce49d183fc186cfbbfe69a2e4dff780"
+        },
+        {
+          "master": "dog-6.png",
+          "pixels_sha256": "67267a9551c84e83c32f5b36bbb1a58bee1a9ee22a305cea9e30bbc41c033ff6"
+        },
+        {
+          "master": "dog-7.png",
+          "pixels_sha256": "67267a9551c84e83c32f5b36bbb1a58bee1a9ee22a305cea9e30bbc41c033ff6"
+        }
+      ],
+      "intrudes_reserved_corner": true,
+      "source_bbox": [
+        34,
+        1,
+        96,
+        30
+      ]
+    },
+    "night_sky": {
+      "frame_count": 1,
+      "frame_delay_ms": 0,
+      "frames": [
+        {
+          "master": "night_sky-0.png",
+          "pixels_sha256": "7b170406ae15216bd4c5135fef07e289c66963af862282f69c6cdf5df0f261ea"
+        }
+      ],
+      "intrudes_reserved_corner": true,
+      "source_bbox": [
+        4,
+        5,
+        124,
+        26
+      ]
+    }
+  },
+  "reserved_corner": {
+    "height": 12,
+    "width": 46,
+    "x": 82,
+    "y": 20
+  }
+}
