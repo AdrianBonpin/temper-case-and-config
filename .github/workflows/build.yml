@@ -1,6 +1,52 @@
 name: Build ZMK firmware
-on: [push, pull_request, workflow_dispatch]
+
+# Trigger policy. Every run builds all three matrix entries and stores a merged
+# firmware artifact, so a run is only admitted when it is worth the storage:
+#
+#   push to prod   only when the change can reach the firmware. A case model, a
+#                  photo or a document cannot, so it starts nothing. `branches`
+#                  and `paths` are ANDed: both must match. `paths` is not
+#                  evaluated for tag pushes, so `tags` below is unaffected by it.
+#   push a v* tag  always, because a release must produce an artifact.
+#   pull_request   only when the target is prod. `branches` on `pull_request`
+#                  matches the BASE branch, so the head branch's own push is
+#                  filtered out by the `push.branches` filter above and the
+#                  commit is built exactly once instead of twice.
+#   dispatch       always, on any ref.
+on:
+  push:
+    branches:
+      - prod
+    tags:
+      - 'v*'
+    paths:
+      - 'config/**'
+      - 'boards/**'
+      - 'build.yaml'
+      - '.github/workflows/build.yml'
+  pull_request:
+    branches:
+      - prod
+  workflow_dispatch:
+
+# A newer commit on the same ref supersedes the run still in flight, so the newest
+# commit is never queued behind a stale one. Keyed on the ref, so separate tags and
+# separate branches never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+    # Pinned to a commit, not a tag: the harness is a dependency like any other.
+    # This is the build-user-config.yml that ships in the same commit that
+    # config/west.yml pins zmk to, so the harness cannot drift from the base.
+    # Keep the two SHAs equal if either one moves.
+    #
+    # That revision is required, not merely newer: it turns a `/` in a board id
+    # into `_` for the artifact name (`nice_nano//zmk` would otherwise be
+    # unsanitised), and it fails loudly on a board without an explicit ZMK
+    # variant, which is exactly the wrong-board failure worth catching early.
+    # The workflow_call contract is unchanged -- four inputs, no outputs, no
+    # secrets -- so nothing below this line has to change.
+    uses: danielsvane/zmk/.github/workflows/build-user-config.yml@504adc5b46bec5c2387ebd6277e3b6c26ea11890
