@@ -11,7 +11,7 @@ and the dependency table matches what is actually fetched.
 
 **Type:** chore
 
-**Blocked by:** 04, 08
+**Blocked by:** 04, 08, 10
 
 **Seams:**
 - **None automatic.** This ticket is verified by a reader following the documentation and producing a
