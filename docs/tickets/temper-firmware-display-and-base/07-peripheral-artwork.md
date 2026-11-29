@@ -143,7 +143,7 @@ re-cut, and it is the same 24-byte pattern: `magic 0x19 cf 0x07 w 5 h 8 stride 1
 `000000ffffffffff 103060f010204080`. The Bluetooth rune in the same `icons.c` is unreferenced here and
 the linker drops it.
 
-### "The Artwork never overlaps the reserved corner" — MET (ruling below)
+### "The Artwork never overlaps the reserved corner" — MET on the emitted data (ruling below)
 
 ### "Which Artwork ships is chosen by a per-entry argument in the build matrix, with no source edit" — MET
 
@@ -213,39 +213,65 @@ the `layout.h` change is purely additive — zero lines removed, so no Central g
 
 ## The corner-overlap ruling
 
-The implementer clears the corner over the picture rather than clipping the art source. **This is the
-right decision, and it is provably safe.**
+The criterion is that *the Artwork* never overlaps the reserved corner, and this tree settles what
+"the Artwork" means: the data a build compiles, not the master it was drawn from.
 
-*hud3 does the same thing*: `R4()` copies the Artwork and then fills `[82,20,127,31]` with black before
-drawing the icon. Matching it is correct on its own.
+The masters are pictures of the whole panel, and every one of them puts pixels inside the corner
+rectangle — substantially for the chocolate bar's right end, the dog's body and the night sky's
+stars, and by two pixels (row 20, x 103..104) in one frame of the rose. That is allowed, and for a
+picture authored on a panel-shaped canvas it is unavoidable.
+`scripts/artwork/generate_artwork.py` clears the corner out of every frame **before** anything is
+measured or packed, so the digests, the bounding box and the packed bits all describe the same
+picture and there is no path where the manifest says one thing and the bits say another. It then
+asserts the result exactly as a build does — `check_generated.lit_in_corner`, run over every frame —
+and fails rather than emitting data that still has a lit pixel inside the rectangle.
 
-Why it is provably safe as drawn:
+Lit pixels inside the 46×12 corner (x 82..127, y 20..31) in the committed masters, from the
+generator's own count and an independent per-pixel walk of the same crop, which agree pixel for
+pixel:
+
+| Piece | Frames | lit ART pixels inside the corner | `intrudes_reserved_corner` |
+| --- | --- | --- | --- |
+| `chocolate` | 4 | 138 in every frame | `false` |
+| `dog` | 8 | 114 in frames 1–4, 113 in the rest | `false` |
+| `night_sky` | 1 | 39 | `false` |
+| `rose` | 8 | 2 in frame 2, 0 in the rest | `false` |
+
+All four pieces are recorded as clear of the corner because they are clear of it. The count above
+is what the clearing removed from the master; the manifest's `false` is a statement about the
+emitted pixels, which the build re-proves at every configure. The bounding boxes still reach into
+the rectangle — the dog's `lit_bbox` is `[34, 1, 96, 30]` — and that is not a contradiction: a box
+can overlap the corner while every pixel inside it is unlit, which is exactly why the check counts
+pixels instead of testing the box.
+
+The opaque box is still drawn over the same rectangle (`display/widgets/reserved_corner.c`), but it
+is not what makes the criterion true. It is the background the corner's own content is drawn on:
 
 1. One `lv_obj` — the corner box — is created at exactly `(82,20)` sized `46×12`, the reserved
    rectangle, with `bg_opa = LV_OPA_COVER` and `bg_color = black`, `radius 0`, `border 0`, `pad 0`,
    `SCROLLABLE` removed.
-2. It is created **after** the `lv_image`, so it paints over the picture.
-3. Every other corner element (outline, nub, three segments, percentage label, bolt) is a child of that
-   box, and children are positioned in *local* coordinates via `CORNER_LOCAL_X/Y`.
+2. It is created **after** the `lv_image`, so it is drawn over the region the picture no longer uses.
+3. Every other corner element (outline, nub, three segments, percentage label, bolt) is a child of
+   that box, positioned in *local* coordinates via `CORNER_LOCAL_X/Y`.
 4. Nothing sets `LV_OBJ_FLAG_OVERFLOW_VISIBLE` anywhere in the display sources, so the library clips
-   children to the box. Nothing the corner draws can escape into the picture either.
+   children to the box: nothing the corner draws can escape into the picture.
 
-So the corner region is uniformly repainted by an opaque rectangle of exactly the reserved size, for
-every piece and every frame, whatever the art contains. This matters because the art genuinely *does*
-run through it — this is not a theoretical overlap:
+A 1 px outline, three segments, a label and a 24-byte image each draw only where they have ink, and a
+screen's default background is transparent, so without an opaque box the panel's previous contents
+would show between them. That is what the box is for; the clearing is what keeps the picture out.
 
-| Piece | recorded `source_bbox` | `intrudes_reserved_corner` | lit ART pixels inside the corner (worst frame) |
-| --- | --- | --- | --- |
-| `dog` | `[34, 1, 96, 30]` | `true` | 114 of 552 |
-| `night_sky` | `[4, 5, 124, 26]` | `true` | 39 of 552 |
+Rows 18 and 19 lie above the corner, so the clearing leaves them exactly as the masters have them —
+the night sky's stars reach x 118 there. From row 20 down, the emitted data has nothing from x 82
+onward, and what the panel shows inside the corner is only the box and the corner's own objects: the
+battery outline, its three segments, the digits and the bolt.
 
-The generator computes each piece's union bounding box, tests it against the corner from `layout.h`, and
-records **both** verdicts in `manifest.json`. Both current pieces are recorded as intruding, exactly as
-required — so the clear is load-bearing rather than decorative.
-
-Recomposing the corner from `layout.h` and printing rows 18..31 confirms the drawn result: row 18–19
-preserve art right up to the panel edge, row 20 clears from x=82 onward, and the interior carries only
-the battery outline, three segments, digits and bolt.
+**History, kept because it is how this criterion was first ticked.** At this ticket's integration
+the criterion was met on a weaker reading: in the emitted data the art did run through the corner,
+the manifest recorded `intrudes_reserved_corner: true` for both pieces that existed then (with a
+`source_bbox` key, which the manifest no longer has — it records `lit_bbox`), and the opaque box
+painted over the region on the device. The property itself was fixed afterwards: the generator now
+clears the rectangle out of every frame before packing and the build-time checker fails data that
+puts any of it back. The tick above therefore rests on the property, not on a repaint.
 
 ## Handoff to 08
 

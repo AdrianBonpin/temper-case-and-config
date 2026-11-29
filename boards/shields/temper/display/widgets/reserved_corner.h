@@ -48,8 +48,10 @@ struct temper_widget_reserved_corner {
  * firmware events. `parent` is the Peripheral half's Status Screen; the box is
  * positioned in its coordinates from layout.h and the rest inside the box.
  *
- * This must be called after the Artwork has been added to the same parent: the
- * box is drawn over the picture. `_create`, not `_init`, because
+ * This must be called after the Artwork has been added to the same parent, so the
+ * corner is composited after the picture rather than underneath it — the emitted
+ * data has this rectangle empty, but the box's own background and contents still
+ * have to land on top of the panel's background. `_create`, not `_init`, because
  * ZMK_DISPLAY_WIDGET_LISTENER generates a `widget_reserved_corner_init()` whose
  * job is to repaint from the current state.
  */

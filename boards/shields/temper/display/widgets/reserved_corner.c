@@ -14,7 +14,8 @@
  *
  *   - the geometry is different in kind, not in numbers. The central icon is a
  *     19x11 battery with four segments inside the top strip; this one is a 15x9
- *     battery with three, inside a box that is itself the mask over the picture.
+ *     battery with three, inside a box that is the background for the corner's
+ *     own content rather than a cover over the picture.
  *   - the text is different. The central Widget writes "87%"; there is no room
  *     for the '%' here (layout.h has the arithmetic), so this one writes "87".
  *   - the Central half's panel is the thing ticket 06 delivered and this ticket

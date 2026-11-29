@@ -248,8 +248,9 @@ lv_obj_t *zmk_display_status_screen(void) {
     create_artwork(screen);
 
     /*
-     * The reserved corner, added last so it is drawn over the Artwork: the box
-     * clears the corner, and the battery, number and bolt sit inside the box.
+     * The reserved corner, added last so it sits over the region the Artwork data no
+     * longer uses: the box is the background the battery, number and bolt are drawn
+     * on, and they are its children.
      */
     temper_widget_reserved_corner_create(&reserved_corner_widget, screen);
 

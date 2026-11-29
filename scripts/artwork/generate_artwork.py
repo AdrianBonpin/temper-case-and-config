@@ -203,6 +203,23 @@ def bbox_of(pixels: list[bytes], panel: dict) -> tuple[int, int, int, int] | Non
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def cleared_note(counts: list[int]) -> str:
+    """That clearing count as the summary line states it.
+
+    Per frame is the figure a piece of eight frames is actually asked about — "how much
+    of the dog is in the corner" is a property of a frame — so a piece with one frame
+    says it plainly and a piece with several gives the total and the range it came from.
+    Neither number is left to be inferred from the other.
+    """
+    total = sum(counts)
+    if len(counts) == 1:
+        return f"{total} lit pixel(s) cleared from it"
+    distinct = sorted(set(counts))
+    spread = f"{distinct[0]}" if len(distinct) == 1 else f"{distinct[0]}..{distinct[-1]}"
+    return (f"{total} lit pixel(s) cleared from it over {len(counts)} frames, "
+            f"{spread} per frame")
+
+
 def clear_reserved_corner(frame: Image.Image, corner: dict) -> int:
     """Zero the reserved corner in one frame, and say how many lit pixels that removed.
 
@@ -225,6 +242,10 @@ def clear_reserved_corner(frame: Image.Image, corner: dict) -> int:
     (display/widgets/reserved_corner.c): the battery and the number need a background.
     This is what makes the overlap *absent from the data*, not what makes the corner
     visible.
+
+    The return value is a diagnostic — the summary line prints it — and nothing
+    downstream reads it. It is a count of pixels; see the histogram note in the body
+    for why the obvious one-liner is not.
     """
     box = (
         corner["x"],
@@ -232,9 +253,18 @@ def clear_reserved_corner(frame: Image.Image, corner: dict) -> int:
         corner["x"] + corner["width"],
         corner["y"] + corner["height"],
     )
-    # `tobytes()` on a mode "1" image is one byte per pixel, 0 or 255, which is the
-    # stable API for "how many pixels are set" — `getdata()` is deprecated in Pillow 12.
-    lit = sum(1 for value in frame.crop(box).tobytes() if value)
+    # A pixel count, not a byte count. Pillow packs a mode "1" image one *bit* per
+    # pixel, so `tobytes()` on the 46x12 corner this repository declares returns 72
+    # bytes for its 552 pixels, and a row of 46 lit pixels lands in six of them:
+    # summing nonzero bytes counts eight-pixel groups and under-reports by up to 8x
+    # (measured on this tree: 25 for the chocolate's 138, 17 for the dog's 114).
+    # `histogram()` is the pixel count — bin i is how many of the crop's pixels hold
+    # value i — in one call, with no per-pixel Python loop. Bin 0 is the unlit pixel,
+    # so everything above it is lit; summing the bins rather than reading bin 255 is
+    # what makes the count independent of whether a master stored its white as 255
+    # (what Pillow writes) or as 1.
+    histogram = frame.crop(box).histogram()
+    lit = sum(histogram[1:])
     # An integer fill on a mode "1" image: 0 is the unlit pixel, which on this panel
     # is what black means.
     frame.paste(0, box)
@@ -354,7 +384,7 @@ def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
     # or packed, so the committed data carries nothing there. See
     # clear_reserved_corner() for why this is a property of the data and not only of
     # the screen that paints a box over the region.
-    cleared = {name: sum(clear_reserved_corner(frame, panel["corner"]) for frame in piece_frames)
+    cleared = {name: [clear_reserved_corner(frame, panel["corner"]) for frame in piece_frames]
                for name, piece_frames in frames.items()}
 
     # The two numbers a piece's timing is carried in, checked here as well as in
@@ -467,7 +497,7 @@ def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
         corner = ("intrudes" if entry["intrudes_reserved_corner"] else "clear of")
         print(f"artwork: {name}: {entry['frame_count']} frame(s), {timing}, "
               f"lit bbox {entry['lit_bbox']}, {corner} the reserved corner "
-              f"({cleared[name]} lit pixel(s) cleared from it), "
+              f"({cleared_note(cleared[name])}), "
               f"{entry['frame_count'] * data_size} bytes of image data")
     print(f"artwork: {len(manifest['pieces'])} Artwork(s) emitted to "
           f"{out_dir.relative_to(REPO_ROOT)}; every frame decodes back to the sprite it "
