@@ -33,5 +33,5 @@ reaches the layers that were previously defined only in a file that never built.
 - [ ] Both halves, flashed together, type correctly on every layer.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/4
-**Tracker state:** ready
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress

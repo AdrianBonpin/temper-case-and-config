@@ -27,5 +27,5 @@ newest commit is never waiting behind a stale one.
 - [ ] Firmware artifacts remain downloadable from a successful run.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/5
-**Tracker state:** ready
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress

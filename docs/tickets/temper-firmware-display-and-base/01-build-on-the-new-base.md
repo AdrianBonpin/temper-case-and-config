@@ -32,5 +32,5 @@ something to work around.
       around by changing the base decision.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/3
-**Tracker state:** ready
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress
