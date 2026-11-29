@@ -1,0 +1,36 @@
+# 01: Firmware builds on the new base
+
+**What to build:** The keyboard compiles and flashes against the pinned newer base. Three artifacts — a
+Central half, a Peripheral half and a settings reset — build from a clean machine, the board resolves
+under the new hardware-model identifier, and the retired display modules and dead LED-strip overlays
+are gone from both the manifest and the configuration. The panel stays dark; that is expected until 05.
+
+This is the gate the rest of the work stands on. The pinned base has never been built successfully on
+the branch being consumed, so a failure here is a legitimate outcome that stops the work rather than
+something to work around.
+
+**Type:** feature
+
+**Blocked by:** None (can start immediately)
+
+**Seams:**
+- **CI build matrix** — catches devicetree syntax errors, invalid configuration symbols, shield and
+  module resolution failures, an invalid board identifier, and RAM or flash overflow. Misses every
+  runtime behaviour, all display output, and anything electrical.
+
+- [ ] A clean build produces three artifacts: Central, Peripheral and settings reset.
+- [ ] The board resolves under the new hardware-model identifier on all three build entries.
+- [ ] No build entry, shield or manifest reference uses the retired board name.
+- [ ] Every external dependency is pinned to an immutable reference; no branch name appears as a revision.
+- [ ] The two dead LED-strip overlays are deleted and the shield no longer advertises underglow.
+- [ ] No configuration line refers to a retired display module, and neither retired module is fetched.
+- [ ] Display sizing is expressed in symbols that exist in the current graphics library; no setting is
+      silently inert.
+- [ ] The Central artifact still exposes the editor endpoint over USB.
+- [ ] Both halves, flashed with these artifacts, boot, pair over Bluetooth and type.
+- [ ] If the pinned base does not build, the work stops and the failure is reported rather than worked
+      around by changing the base decision.
+
+**Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/3
+**Tracker state:** ready
+**Status:** ready
