@@ -1,0 +1,29 @@
+# Everything the Keymap diagram needs, pinned to the exact version.
+#
+# keymap-drawer is a Python tool, so the "immutable reference" here is a PyPI version
+# tuple for the tool AND for its whole transitive closure: a PyPI release is published
+# once and its files cannot be replaced (a release can only be yanked, which fails the
+# install loudly instead of changing the picture silently). Pinning the closure, not
+# just the tool, is what stops a pydantic or tree-sitter release from redrawing the
+# diagram under us.
+#
+# Pinned for keymap-drawer 0.23.0 (requires Python >= 3.12).
+#
+# To move a pin: install the new version in a throwaway venv, run
+#   scripts/keymap-diagram.sh, read the SVG diff, then re-freeze:
+#   pip freeze > scripts/keymap-diagram-requirements.txt
+# and keep the provenance header at the top of the regenerated file.
+annotated-types==0.8.0
+keymap-drawer==0.23.0
+pcpp==1.30
+platformdirs==4.14.9
+pydantic==2.14.4
+pydantic-core==2.50.5
+pydantic-settings==2.16.3
+pyparsing==3.3.3
+python-dotenv==1.2.4
+PyYAML==6.0.4
+tree-sitter==0.25.2
+tree-sitter-devicetree==0.14.1
+typing-extensions==4.16.0
+typing-inspection==0.4.5
