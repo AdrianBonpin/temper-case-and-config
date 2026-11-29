@@ -22,5 +22,23 @@ I haven't tested the one with a switch yet since I don't have a printer ready, b
 
 ![hero-left](assets/hero.jpg)
 ## Keymap
-Generated using **caksoylar's** [keymap-drawer](https://github.com/caksoylar/keymap-drawer)
-![keymap](assets/temper_keymap_11-10-2025.svg)
+
+The picture below is generated, not drawn and not dated by hand. It is rendered from
+[`config/temper.keymap`](config/temper.keymap) — the only keymap in this repository — against the
+Physical Layout declared in [`boards/shields/temper/temper.dtsi`](boards/shields/temper/temper.dtsi),
+using **caksoylar's** [keymap-drawer](https://github.com/caksoylar/keymap-drawer).
+
+![keymap](assets/temper_keymap.svg)
+
+Every layer is in the picture, `EXTRA_1` to `EXTRA_4` included. Those four are **Reserved Layers**:
+they hold no bindings and exist so ZMK Studio can add layers at runtime without reflashing, so their
+keys are drawn blank because they are blank. The [glossary](GLOSSARY.md) defines the vocabulary.
+
+Every build re-renders this diagram from the keymap as it stands at that commit and publishes it as
+the run's `keymap-diagram` artifact, so the artifact always matches the firmware built beside it.
+The committed copy here is held to the same standard: the build fails if it disagrees with the
+keymap, which is what stops this picture from going stale again. To regenerate it yourself:
+
+```sh
+./scripts/keymap-diagram.sh
+```
