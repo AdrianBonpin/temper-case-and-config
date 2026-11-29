@@ -330,8 +330,10 @@ home so it cannot drift; the invariants worth repeating for a contributor are:
 - The Physical Layout — where every key sits, its size and rotation — is declared once, as the
   `zmk,physical-layout` node in `boards/shields/temper/temper.dtsi`. There is no second copy and
   no metadata file to keep in step; the diagram is drawn from that node.
-- `display-name` is what a half draws: three characters in every existing layer because that is
-  what reads well at this size. A longer name is clipped, not wrapped, so keep it short.
+- `display-name` is the layer name the Central half's Status Screen draws. The seven layers that
+  carry one use exactly three characters (`KEY`, `CTL`, `NAV`, `NUM`, `FUN`, `FPS`, `FRG`), because
+  that is what reads well at this size; the four Reserved Layers carry none, since a layer with no
+  bindings has nothing to name. A longer name is clipped, not wrapped, so keep it short.
 
 ### A change to the Keymap or the Physical Layout must regenerate the picture
 
@@ -373,10 +375,19 @@ Measured on this tree: the Central half's generated `zephyr/.config` carries
 `CONFIG_ZMK_KEYMAP_SETTINGS_STORAGE=y`; the Peripheral half carries neither of the last two (it has
 no Studio), so the slots cost it nothing.
 
-Each slot costs one layer of bindings in RAM on the Central half — 36 bindings, twelve bytes each
-— so four slots are about 1.7 kB, well under one percent of the microcontroller's RAM. A fifth is
-one node and a few hundred more bytes. **Deleting them removes Studio's ability to add layers at
-all.**
+Each slot costs one layer of bindings in RAM on the Central half, and on that half a binding is
+**sixteen** bytes: `struct zmk_behavior_binding` carries a `uint16_t local_id` (plus two bytes of
+padding), a `const char *` and two `uint32_t`s whenever `CONFIG_ZMK_BEHAVIOR_LOCAL_IDS_IN_BINDINGS`
+is on, and the Studio path reaches it — `ZMK_STUDIO_RPC` selects `ZMK_BEHAVIOR_LOCAL_IDS`, and the
+local-id type this build gets, `ZMK_BEHAVIOR_LOCAL_ID_TYPE_SETTINGS_TABLE`, selects
+`ZMK_BEHAVIOR_LOCAL_IDS_IN_BINDINGS`; all three read `=y` in that half's `.config`.
+
+Measured on that half's own image: the struct is 16 bytes in the ELF's debug information,
+`zmk_keymap` is `0x18c0` = 6336 B in `zephyr_final.map`, and 6336 = 11 layers × 36 keys × 16 B. So
+one slot is 36 × 16 = 576 B, the four slots are 2304 B — 0.88 % of the 256 KB the part has — and a
+fifth slot is one node and another 576 B. (The same struct measures 12 bytes on the Peripheral half,
+which has no Studio and so no local ids; a 12-byte figure belongs to that build, not to this one.)
+**Deleting them removes Studio's ability to add layers at all.**
 
 ## Which configuration file to edit, and the trap
 
@@ -455,7 +466,13 @@ half's `.conf` with a measured flash cost in the comment.
 
 Nothing here allocates a frame buffer: the picture and the icons are I1 descriptors pointing at
 constant data in flash, drawn straight onto the panel's one-bit render buffer. That is deliberate —
-a rotating canvas at this panel size would cost sixteen kilobytes of RAM.
+the rotating-canvas design the retired module needed requires a square 128×128 buffer, and at one
+byte per pixel that buffer alone is 16 384 B: 16 KB, 6.25 % of the 256 KB the part has. One byte per
+pixel is the cheapest this can be, not a choice made here: the graphics library's software
+transform has cases for `A8`, `L8`, `RGB565`, `RGB888` and `ARGB8888` and none for the panel's
+one-bit format (`lv_draw_sw_transform.c`), so a rotating design cannot stay at 1 bit per pixel. An
+`L8` canvas also materialises its rotated 128×128 result as `AL88` at two bytes per pixel, so
+sixteen kilobytes is the floor rather than the peak.
 
 ### Artwork
 
