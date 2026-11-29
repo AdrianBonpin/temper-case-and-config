@@ -27,5 +27,5 @@ have caught a wrong row stride back when it was only a suspicion.
 - [ ] The Central half's panel is unchanged by this work.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/9
-**Tracker state:** blocked
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress
