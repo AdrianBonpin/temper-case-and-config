@@ -20,7 +20,9 @@ struct temper_widget_layer_name {
  * renaming a layer is a Keymap edit and not a change here.
  *
  * Central half only: the Peripheral half has no layer of its own to show.
+ *
+ * `_create`, not `_init`: ZMK_DISPLAY_WIDGET_LISTENER generates a
+ * `widget_layer_name_init()` whose job is to repaint from the current state. The
+ * object is anchored where it belongs by this function, so no caller has to.
  */
-int temper_widget_layer_name_init(struct temper_widget_layer_name *widget, lv_obj_t *parent);
-
-lv_obj_t *temper_widget_layer_name_obj(struct temper_widget_layer_name *widget);
+int temper_widget_layer_name_create(struct temper_widget_layer_name *widget, lv_obj_t *parent);

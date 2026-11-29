@@ -37,6 +37,10 @@ struct temper_widget_battery_level {
  * firmware events. `parent` is the Central half's Status Screen, and the
  * objects are positioned in its coordinates rather than in a container's,
  * because layout.h's numbers are panel pixels.
+ *
+ * `_create`, not `_init`: ZMK_DISPLAY_WIDGET_LISTENER generates a
+ * `widget_battery_level_init()` whose job is to repaint from the current state,
+ * and two functions one character apart doing different things is a trap.
  */
-int temper_widget_battery_level_init(struct temper_widget_battery_level *widget,
-                                     lv_obj_t *parent);
+int temper_widget_battery_level_create(struct temper_widget_battery_level *widget,
+                                       lv_obj_t *parent);

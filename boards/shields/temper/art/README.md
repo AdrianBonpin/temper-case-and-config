@@ -82,10 +82,15 @@ a reader of the generated data will notice the duplicate digests.
 
 The Peripheral half reserves the bottom-right corner of the panel for its own
 battery, percentage and Charging Indicator (`../display/layout.h`,
-`TEMPER_CORNER_*`). An Artwork's *source* is allowed to run straight through it —
-the dog's bounding box does — because the Peripheral Status Screen draws that corner
-over the picture, which is exactly what the mockup did (`hud3.py`'s `R4()` clears the
-corner over a copy of the Artwork). The generator records each piece's bounding
-box and whether it reaches into the corner, and prints both, so the fact is on
-the record rather than in someone's head; it is not a requirement the art has to
-satisfy.
+`TEMPER_CORNER_*`). The frames in this directory are pictures of the whole panel,
+so several of them are drawn straight through that corner — the dog's body is —
+and that is allowed: **the generator clears the corner out of every frame before
+it packs anything** (`scripts/artwork/generate_artwork.py`), so the data a build
+compiles carries no art in that rectangle. Nothing here has to avoid it.
+
+The region is read from `../display/layout.h`, not repeated in the generator, so a
+corner that moves takes the clearing with it. The generator then asserts the
+result: no lit pixel inside the corner, in any frame, and the manifest records each
+piece as `intrudes_reserved_corner: false`. `scripts/artwork/check_generated.py`
+re-proves both on the committed data at every firmware build, so a hand-edited
+file cannot put the overlap back.

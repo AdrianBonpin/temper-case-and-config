@@ -18,21 +18,41 @@ after it composes more widgets into the same structure.
 - **CI build matrix** — catches whether the shield's own build file is actually picked up and the
   display code compiles. Misses whether anything appears on the panel.
 
-- [x] The Central half's panel shows text drawn by this repository, with no third-party display module
+- [ ] The Central half's panel shows text drawn by this repository, with no third-party display module
       present.
-- [x] The text shows the active layer name and changes when the layer changes.
-- [x] The display does not blank while the keyboard is idle.
+- [ ] The text shows the active layer name and changes when the layer changes.
+- [ ] The display does not blank while the keyboard is idle.
 - [x] The shield's own build file is demonstrably compiled in — removing the screen makes the build
       report no status screen at runtime.
 - [x] Both halves build, and the Peripheral half builds without the Central half's screen.
 - [x] The build's memory report shows headroom remaining for further display work.
 
-**Deferred:** every criterion above is ticked on artifact evidence — a built image each, read out of
-the archive members, the symbol table, the subscription data and the generated `.config`. What only a
-panel can settle is left open and unclaimed: that the screen initialises, that the layer name is
-legible, centred and changes *visibly* when the layer changes, that the panel stays lit through a short
-idle, and what the Peripheral half's empty root looks like (S4). The implementer did not claim those
-and neither does this integration.
+**Deferred:** the criteria that remain ticked are ticked on artifact evidence — a built image each,
+read out of the archive members, the symbol table, the subscription data and the generated
+`.config`. Three are statements about what the panel *does* and are therefore unticked:
+
+- *The Central half's panel shows text drawn by this repository, with no third-party display module
+  present.* The second half is proven mechanically (`git grep -niE 'nice_oled|oled_adapter|NICE_OLED'`
+  finds only prose); the first half rests on a strong `zmk_display_status_screen` linked from the
+  shield archive and a layer-name Widget whose subscription and callback are in the ELF — the
+  mechanism, not the lit pixels.
+- *The display does not blank while the keyboard is idle.* `# CONFIG_ZMK_DISPLAY_BLANK_ON_IDLE is not
+  set` in both halves' built `.config`, so the blanking timer is not compiled in; that the panel in
+  fact stays lit through an idle is an on-device observation.
+- *The text shows the active layer name and changes when the layer changes.* The mechanism is in the
+  Central ELF, read out of the rebuilt image rather than out of the source: `widget_layer_name_cb`
+  with its `widget_layer_name_work_cb`, `widget_layer_name_work` and `widget_layer_name_mutex`
+  siblings, the generated subscription object
+  `zmk_event_sub_widget_layer_namezmk_layer_state_changed`, and the two getters it paints from —
+  `zmk_keymap_layer_name` (`0x2c654`, `T`) and `zmk_keymap_highest_layer_active` (`0x2c61c`, `T`).
+  So the label is subscribed to the layer event and draws the name the firmware holds. That the
+  pixels on the panel actually change when a layer key is pressed is the typing observation, and it
+  is the owner's (spec S4/S5).
+
+What only a panel can settle is left open and unclaimed: that the screen initialises, that the layer
+name is legible, centred and changes *visibly* when the layer changes, that the panel stays lit
+through a short idle, and what the Peripheral half's empty root looks like (S4). The implementer did
+not claim those and neither does this integration.
 
 ## What the merged tree contains, per entry
 

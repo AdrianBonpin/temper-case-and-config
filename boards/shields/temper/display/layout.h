@@ -142,13 +142,18 @@
  *     d.text((101, 21), "87", font=F8, fill=255)
  *     bolt(d, 116, 21)
  *
- * The Artwork is drawn first and this corner over it, which is what hud3 does:
- * it copies the picture and then clears the corner. So the Artwork *source* is
- * allowed to be anything at all — the mockup's dog spans x 34..96 by y 1..30 and
- * runs straight through this corner — and what the panel shows never has art
- * inside it. The corner's own objects are children of one opaque box of exactly
- * this size, which the graphics library clips them to, so nothing the corner
- * draws can escape into the picture either.
+ * An Artwork's *master* may be drawn straight through this corner — the dog spans
+ * x 34..96 by y 1..30 and does — because a picture is authored on a panel-shaped
+ * canvas. Its *emitted data* may not: scripts/artwork/generate_artwork.py clears
+ * exactly this rectangle out of every frame before packing, so the committed
+ * image carries no art in the corner, and check_generated.py fails a build whose
+ * data puts any back. The numbers below are what both of them read, so the region
+ * the generator clears and the region this corner covers cannot drift apart.
+ *
+ * The Peripheral Status Screen then draws its own objects over the same rectangle
+ * inside one opaque box, which serves two purposes: the battery and the number
+ * need a background, and the box — clipped to its own bounds by the graphics
+ * library — guarantees nothing the corner draws escapes into the picture.
  *
  * The corner is 46x12 because that is what is left of the last two 8 px text
  * rows and a 9 px battery: it starts one pixel left of the battery outline and

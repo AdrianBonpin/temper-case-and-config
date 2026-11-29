@@ -26,7 +26,7 @@ Two documents are part of the design, not decoration:
 | Item | Value | Where it is recorded |
 | --- | --- | --- |
 | Firmware base | `danielsvane/zmk`, branch `customkeyboards`, pinned to commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | `config/west.yml` |
-| That base's Zephyr / graphics library | `v4.1.0+zmk-fixes` (a branch, not a tag) / LVGL 9.3 | the fork's own `app/west.yml` |
+| That base's Zephyr / graphics library | commit `10ba6d0cb38bc3d258775d27982f707599320085` (the fork's `v4.1.0+zmk-fixes` branch) / LVGL 9.3 | `config/west.yml`, which overrides the fork's branch pin |
 | Build harness | `build-user-config.yml` from the **same** fork commit | `.github/workflows/build.yml` |
 | Board identifier | `nice_nano//zmk` | `build.yaml` and every local build |
 | Shields | `temper_left` (Central) and `temper_right` (Peripheral) here; `settings_reset` comes from the base | `boards/shields/temper/`, and `app/boards/shields/settings_reset` in the fork |
@@ -44,11 +44,12 @@ on-the-fly configuration possible ([ADR 0001](docs/adr/0001-build-firmware-on-th
 The fork runs Zephyr 4.1 and LVGL 9.3, which is also what forced the display work: the retired
 third-party display modules do not run on that graphics library.
 
-`config/west.yml` declares **one** project — `zmk`, the fork, at a commit. The fork's own
-`app/west.yml` is imported, and that is what supplies `zephyr`, `lvgl`, `hal_stm32` and
-`zmk-studio-messages`. Two of those four are pinned to a **branch** rather than a commit, so the
-spec's "every west project pinned to an immutable reference" is not met yet; the inventory and the
-fix are under "Bumping the pin".
+`config/west.yml` declares **three** projects. One is `zmk`, the fork, at a commit; its own
+`app/west.yml` is imported and is what supplies `lvgl` and `hal_stm32` (both by commit). The other
+two are `zephyr` and `zmk-studio-messages`, which `config/west.yml` pins itself because the fork's
+manifest leaves those two on **branches** — so no project this workspace resolves follows a moving
+reference. Why those two entries look the way they do is under "The two pins this repository
+applies itself" below.
 
 An entry of the same name added to `config/west.yml` would **not** be rejected as a duplicate:
 west resolves this file's `projects:` before the fork's import and silently drops the imported
@@ -57,8 +58,8 @@ known; a duplicate name *within one file* is reported as a malformed manifest �
 used twice in …`, against `west/manifest-schema.yml`). So an entry here is an *override*, and it
 has to repeat the fork's `remote` and `path` exactly — change the `revision`, not the location.
 Note that a `remote:` name has to be declared in the same file it is used in: west answers
-`project … remote … is not defined` otherwise, so the `zephyr` entry below also needs the
-`zmkfirmware` remote added beside the existing `danielsvane` one.
+`project … remote … is not defined` otherwise, which is why `config/west.yml` declares the
+`zmkfirmware` remote beside the `danielsvane` one that only the `zephyr` entry uses.
 
 ### The pin lives in two places, and they must stay equal
 
@@ -81,39 +82,41 @@ grep -n 'uses:' .github/workflows/build.yml  # ...build-user-config.yml@504adc5b
 2. Change `revision:` in `config/west.yml`.
 3. Change the `uses:` SHA in `.github/workflows/build.yml` to the same commit.
 4. Prove they are equal with the two `grep`s above, on the tree you are about to push.
-5. Build all three matrix entries — a pull request into `prod`, or a dispatch on your branch.
+5. **Re-read the new base's `app/west.yml`.** It is the authority for what this workspace fetches,
+   and two of its entries are overridden here. If the new commit moved either branch
+   (`v4.1.0+zmk-fixes`, `customkeyboards`), or changed the `zephyr` entry's `clone-depth` or the
+   `name-blocklist`, the override in `config/west.yml` silently keeps the *old* tree: those pins
+   win over the import by design, so a bump that does not update them pins Zephyr to the previous
+   commit while the firmware moves. Carry the three revisions across in the same commit.
+6. Build all three matrix entries — a pull request into `prod`, or a dispatch on your branch.
    Expect three `zmk.uf2` and **zero** `attempt to assign the value … to the undefined symbol`
    lines in the logs. An inert line is how a symbol that was renamed or removed on the new base
    shows up, and it is silent unless you look.
-6. If the new base moved Zephyr or the graphics library, treat it as a migration rather than a
+7. If the new base moved Zephyr or the graphics library, treat it as a migration rather than a
    bump. The panel sizing symbols in `boards/shields/temper/Kconfig.defconfig`
    (`LV_Z_VDB_SIZE`, `LV_Z_BITS_PER_PIXEL`, `LV_COLOR_DEPTH`, `LV_Z_MEM_POOL_SIZE`), the render
    settings in each half's `.conf`, and the display code are all written against one library
    version ([ADR 0002](docs/adr/0002-own-the-display-stack.md)). The `Memory region` and
    partition lines of the build log are where RAM and flash get checked.
-7. Commit both files together, on a feature branch, then open a pull request into `prod`.
+8. Commit both files together — `config/west.yml` (three revisions), the workflow's `uses:`
+   SHA, and nothing else — on a feature branch, then open a pull request into `prod`.
 
-**Known gap, and it is fixable here.** The fork's imported manifest is what pins everything other
-than `zmk`, and **two** of the four are pinned to a moving reference rather than an immutable one:
+### The two pins this repository applies itself
 
-| Project | The fork pins it to | Immutable? |
+The fork's imported manifest is what pins everything other than `zmk`, and **two** of its four
+projects are pinned to a moving reference there:
+
+| Project | The fork pins it to | What `config/west.yml` pins it to |
 | --- | --- | --- |
-| `zephyr` | `v4.1.0+zmk-fixes` | **No.** That looks like a version and is a **branch** — in fact the default branch of `zmkfirmware/zephyr`; no tag of that name exists. Today it points at `10ba6d0cb38bc3d258775d27982f707599320085` |
-| `lvgl` | `f1db87ee98f1810328a8419572fa42a3b5f352ae` | yes, a commit |
-| `hal_stm32` | `4fcc3a3f32abe1c4cb76d9d1cef967728dd03908` | yes, a commit |
-| `zmk-studio-messages` | `customkeyboards` | **No.** A branch. Today it points at `d06625ce4a13e72d949f987b765145acafd9e15b` |
+| `zephyr` | `v4.1.0+zmk-fixes` — **not immutable.** That looks like a version and is a **branch**: the default branch of `zmkfirmware/zephyr`, with no tag of that name | `10ba6d0cb38bc3d258775d27982f707599320085` |
+| `lvgl` | `f1db87ee98f1810328a8419572fa42a3b5f352ae` | not overridden: already a commit |
+| `hal_stm32` | `4fcc3a3f32abe1c4cb76d9d1cef967728dd03908` | not overridden: already a commit |
+| `zmk-studio-messages` | `customkeyboards` — **not immutable** | `d06625ce4a13e72d949f987b765145acafd9e15b` |
 
-Both moving pins are frozen only by what their branch happens to point at — the RTOS included — so
-a later `west update` can move either without this repository changing.
-
-Both are fixable here with the same mechanism: name the project in `config/west.yml` and the
-importing manifest wins over the import. Verified on a manifest-only scratch workspace with the
-same shape (a wrapper manifest importing `app/west.yml`, which branch-pins two projects — one at
-the workspace root, one under `modules/msgs/…`): without the entries the branch tips were checked
-out; with them, `west manifest --resolve` showed one entry per project at the pinned commits,
-`west manifest --validate` exited 0 with no duplicate or warning, and `west update` checked out
-those commits. **Two entries** are needed to satisfy the immutability rule — one per
-branch-pinned project:
+Those two commits are what each branch pointed at when the pin was taken. Without the entries a
+later `west update` could have moved either of them — the RTOS included — without this repository
+changing; with them, the importing manifest wins over the import, so such a move is a commit here.
+The entries themselves, and the same reasoning beside them, are in `config/west.yml`.
 
 > **An override replaces the whole project definition, not just its revision.** Every field the
 > fork's entry carries has to be repeated. For `zephyr` that includes `clone-depth: 1` and the
@@ -122,38 +125,23 @@ branch-pinned project:
 > project that `zephyr`'s manifest declares disappeared from `west manifest --resolve` until the
 > block was repeated.
 
+The shape of the override — the blocklist abbreviated here because it has to match the fork's own
+name for name, and duplicating seventeen names in two files is how the two drift apart:
+
 ```yaml
   remotes:
-    - name: danielsvane                       # already declared
-      url-base: https://github.com/danielsvane
-    - name: zmkfirmware                       # add this: the zephyr entry names it
+    # A `remote:` must be declared in the file that uses it, so the zephyr entry
+    # below brings this one with it.
+    - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
   projects:
-    # The fork's own entry, field for field, with the branch replaced by a commit.
     - name: zephyr
       remote: zmkfirmware
       revision: 10ba6d0cb38bc3d258775d27982f707599320085   # a commit, not the branch
       path: zephyr
       clone-depth: 1
       import:
-        name-blocklist:
-          - ci-tools
-          - hal_altera
-          - hal_cypress
-          - hal_infineon
-          - hal_microchip
-          - hal_nxp
-          - hal_openisa
-          - hal_xtensa
-          - hal_st
-          - hal_ti
-          - loramac-node
-          - mcuboot
-          - mcumgr
-          - net-tools
-          - openthread
-          - edtt
-          - trusted-firmware-m
+        name-blocklist: [ … the fork's 17 names, in its order … ]
     # No import in the fork's entry either, so the override needs none.
     - name: zmk-studio-messages
       remote: danielsvane
@@ -161,9 +149,22 @@ branch-pinned project:
       path: modules/msgs/zmk-studio-messages
 ```
 
-**This repository does not do so yet.** Closing it is tracked at the review gate; this document
-records the gap and the fix rather than applying it, because `config/west.yml` is firmware
-configuration and not a documentation file.
+Verified on this tree, in a manifest-only scratch workspace shaped like CI's `west init -l config`
+(a wrapper manifest importing the fork's `app/west.yml`):
+
+- `west manifest --validate` exits **0** — no duplicate-name error, no warning.
+- `west manifest --resolve` yields **68** projects, one entry per name — and so does the same
+  wrapper with the two override entries removed: the same 67 imported from the fork's manifest plus
+  `zmk` itself, either way. The only difference between the two resolutions is the two revisions
+  above (`v4.1.0+zmk-fixes` → commit, `customkeyboards` → commit); `clone-depth: 1`, the
+  `zephyr` path and the blocklist's effect are unchanged, and none of the 17 excluded names appears
+  in either resolution.
+- `west update --narrow -o=--depth=1 zmk-studio-messages` fetches `d06625ce…` from GitHub and checks
+  it out — the same fetch-by-revision path the `zephyr` entry takes.
+
+The local build helper cannot confirm any of that: it builds against a workspace whose manifest is
+the fork's own `app/west.yml`, so `config/west.yml` is read by CI and by `west` on a fresh clone,
+not by a local build. A real CI run is what proves this file.
 
 ## The board identifier: `nice_nano//zmk`
 
@@ -212,15 +213,14 @@ worth the storage.
 
 | Event | Build? | Why |
 | --- | --- | --- |
-| Push to `prod` touching `config/**`, `boards/**`, `build.yaml` or `.github/workflows/build.yml` | Yes, once | `branches` and `paths` are ANDed; those are the paths that can reach the firmware |
-| Push to `prod` touching only `AGENTS.md`, `README.md`, `GLOSSARY.md`, `docs/**`, `case/**` or `assets/**` | No | Not in `paths`: a document, a case model or a picture cannot change firmware |
-| Push to `prod` touching only `scripts/**` or `zephyr/**` | No | Same — see the gap below |
+| Push to `prod` touching `config/**`, `boards/**`, `build.yaml`, `scripts/**`, `assets/**`, `zephyr/**` or `.github/workflows/build.yml` | Yes, once | `branches` and `paths` are ANDed; those are the paths that can reach the firmware or the diagram |
+| Push to `prod` touching only `AGENTS.md`, `README.md`, `GLOSSARY.md`, `docs/**` or `case/**` | No | Not in `paths`: a document or a case model cannot change firmware or the picture |
 | Push of any `v*` tag | Yes | A release must produce an artifact; `paths` is not evaluated for tag pushes |
 | Push to any branch other than `prod` | No | `push.branches` is `prod` only, and `paths` cannot admit another branch |
 | Pull request into `prod` | Yes, once | `pull_request.branches` matches the **base** branch, so the head branch's own push is filtered out and the commit is built exactly once |
 | Pull request into any other branch | No | The target must be `prod` |
 | A second push while a run is in flight on the same ref | Yes, and it **cancels** the older run | `concurrency` group `workflow + ref`, `cancel-in-progress: true` |
-| Manual dispatch (`workflow_dispatch`) on any ref | Yes | The escape hatch, and the remedy below |
+| Manual dispatch (`workflow_dispatch`) on any ref | Yes | The escape hatch when a change needs a run the filter would not admit |
 
 A successful run publishes two artifacts:
 
@@ -231,14 +231,21 @@ A successful run publishes two artifacts:
 
 The same run also fails if the committed `assets/temper_keymap.svg` disagrees with the render.
 
-**Known gap, stated rather than papered over.** The `paths` filter covers `config/`, `boards/`
-(which includes the shield's `CMakeLists.txt` and every display source), `build.yaml` and the
-workflow file. It does **not** cover `scripts/`, `assets/` or `zephyr/`. So a push to `prod` that
-touches only the diagram generator (`scripts/`), only the committed picture (`assets/`), or only
-`zephyr/module.yml`, starts no run — and the diagram drift check therefore cannot fire for an
-`assets/`-only change. The remedy available today is a manual dispatch on `prod`, which builds
-every entry and applies the drift check; the durable fix is to add those paths to the filter,
-which is a workflow change and out of scope for documentation.
+The `paths` filter is the list of things that can change either artifact, and it is meant to stay
+that way: `config/` (the Keymap and both halves' settings), `boards/` (the shield, its
+`CMakeLists.txt` and every display source), `build.yaml`, `scripts/` (the diagram generator and the
+Artwork generator), `assets/` (the committed picture the drift check compares against), `zephyr/`
+(the module file that makes the shield part of the build) and the workflow itself. `scripts/` and
+`assets/` are in the list for a reason that is easy to drop again by accident: the diagram check
+runs at the end of every admitted run and compares the committed SVG byte for byte, so a filter
+that excluded either would leave the check unable to fire for exactly the change that stales the
+picture.
+
+What is deliberately outside the filter is documentation and the case: `AGENTS.md`, `README.md`,
+`GLOSSARY.md`, `docs/**` and `case/**`. A run costs storage for three firmware artifacts and a
+diagram, and none of those files can change either. Adding a path to the filter is the right move
+when something new becomes build-relevant; `workflow_dispatch` on any ref remains the escape hatch
+when a change needs a run the filter would not admit.
 
 ## Local builds (advanced)
 
@@ -431,12 +438,14 @@ are no display modules, and the panel is declared in this repository's own shiel
 
 ```
 boards/shields/temper/
-├── CMakeLists.txt              # which half compiles which screen, and the Artwork check
+├── CMakeLists.txt              # which half compiles which screen, the Artwork check,
+│                               # and the exactly-one-Status-Screen check
 ├── display/
 │   ├── status_central.c        # the Central half's Status Screen
 │   ├── status_peripheral.c     # the Peripheral half's Status Screen
 │   ├── icons.c                 # I1 icon descriptors: the bolt, the Bluetooth rune
 │   ├── layout.h                # panel geometry, shared by both screens
+│   ├── mono_objects.c          # the shapes both halves draw with, in the lit colour
 │   ├── widgets/                # battery_level, connection, layer_name, reserved_corner
 │   └── art/                    # generated Artwork data, one .c/.h per piece
 └── art/                        # Artwork masters: one-bit PNGs, artwork.json, manifest.json
@@ -444,15 +453,21 @@ boards/shields/temper/
 
 Each half supplies exactly one Status Screen, and which one is chosen in `CMakeLists.txt` from the
 role, not branched on at runtime — the two halves are two separate firmware images, so a half
-cannot compile the other's screen.
+cannot compile the other's screen. That file then *checks* the result: it reads the sources
+registered on its own library and fails the configure step unless exactly one Status Screen is among
+them and that file really defines `zmk_display_status_screen()`. The failure this closes is the
+silent one — ZMK declares that symbol weak returning NULL, so an image with no strong definition
+links cleanly and ships a panel that never unlights — while the opposite mistake is already a
+duplicate-definition link error.
 
 - **Central** (`temper_left`): a horizontal status strip — battery icon with its **Segmented
   Fill**, the percentage, the **Charging Indicator** immediately to its right, the connection
   indicator at the far right (`USB` as text, or the Bluetooth rune with the profile number) — and
   the active layer's name centred, large, below.
 - **Peripheral** (`temper_right`): one **Artwork** filling the panel, with this half's own battery,
-  percentage and Charging Indicator in a reserved bottom-right corner that the corner clears over
-  the picture.
+  percentage and Charging Indicator in a reserved bottom-right corner. The corner is cleared *in
+  the Artwork data* before it is packed (so the committed picture has nothing there) and the
+  Widget draws its own content on an opaque box over the same rectangle.
 
 The Charging Indicator means **USB is supplying power and nothing more**: the hardware has no
 charge-status pin, so it cannot report charge current or completion, and no wording here may imply
@@ -462,7 +477,10 @@ A **Widget** is code that subscribes to firmware events and redraws on ZMK's dis
 is not a devicetree node, and the panel is not a widget. Adding one means a new file under
 `display/widgets/`, a line in `CMakeLists.txt`, and — because `ZMK_DISPLAY` implies
 `LV_CONF_MINIMAL` on this base — whatever graphics-library symbol it draws with, enabled in that
-half's `.conf` with a measured flash cost in the comment.
+half's `.conf` with a measured flash cost in the comment. It should not bring its own copy of a lit
+rectangle, an outline, a lit label or the battery reading: those are the shared shapes in
+`display/mono_objects.c`, which exists because the Central half's battery Widget and the Peripheral
+half's reserved-corner Widget had byte-identical copies of them.
 
 Nothing here allocates a frame buffer: the picture and the icons are I1 descriptors pointing at
 constant data in flash, drawn straight onto the panel's one-bit render buffer. That is deliberate —
@@ -517,25 +535,30 @@ Keymap: UPPERCASE keycodes as binding parameters, binding matrices aligned by co
 names descriptive (`BASE`, `NAV`, `NUM`, `FUNC`…), `display-name` three characters.
 
 YAML: 2-space indentation, everything this repository declares pinned to a commit or a tag —
-never a branch. (Two imported projects are still on a branch: see the gap under "Bumping the pin".)
+never a branch. That rule is what the two override entries in `config/west.yml` exist for: the fork
+pins `zephyr` and `zmk-studio-messages` to branches, and this repository does not (see "The two pins
+this repository applies itself").
 
 C (the display stack): SPDX header, and a comment that records what the code cannot say on its own
 — a geometry derivation, a measured flash or RAM cost, a library behaviour being relied on.
 
 ## Dependencies, as actually fetched
 
-One project is declared in this repository. Everything else arrives through it.
+Three projects are declared in this repository; two more arrive through the first one's import.
+Every one of the five named below is a commit — nothing here follows a branch.
 
-| Project | Pinned to | Provides | Why |
-| --- | --- | --- | --- |
-| `zmk` (`danielsvane/zmk`, branch `customkeyboards`) | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | ZMK with the combos subsystem, the runtime behaviour pool, the new board naming, Zephyr 4.1 and LVGL 9.3 | [ADR 0001](docs/adr/0001-build-firmware-on-the-zmk-fork.md) |
+| Project | Pinned to | Declared in | Provides | Why |
+| --- | --- | --- | --- | --- |
+| `zmk` (`danielsvane/zmk`, branch `customkeyboards`) | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | `config/west.yml` | ZMK with the combos subsystem, the runtime behaviour pool, the new board naming, Zephyr 4.1 and LVGL 9.3 | [ADR 0001](docs/adr/0001-build-firmware-on-the-zmk-fork.md) |
+| `zephyr` | commit `10ba6d0cb38bc3d258775d27982f707599320085` | `config/west.yml` (override) | The RTOS, and through its own manifest the HAL modules ZMK does not exclude | the fork pins it to the branch `v4.1.0+zmk-fixes` |
+| `zmk-studio-messages` | commit `d06625ce4a13e72d949f987b765145acafd9e15b` | `config/west.yml` (override) | The Studio protocol messages | the fork pins it to the branch `customkeyboards` |
+| `lvgl` | `f1db87ee98f1810328a8419572fa42a3b5f352ae` | the fork's `app/west.yml` | The graphics library the display stack is written against, 9.3 | [ADR 0002](docs/adr/0002-own-the-display-stack.md) |
+| `hal_stm32` | `4fcc3a3f32abe1c4cb76d9d1cef967728dd03908` | the fork's `app/west.yml` | Modules Zephyr's manifest expects on disk | already a commit there |
+| Zephyr's own modules | as `zephyr/west.yml` declares them | `zephyr/west.yml` | Anything Zephyr's manifest imports, minus the 17 the fork blocklists | already commits there |
 
-Imported by that fork's own `app/west.yml`, and therefore not declared here: `zephyr`
-(`v4.1.0+zmk-fixes`), `lvgl` (`f1db87ee…`), `hal_stm32` (`4fcc3a3f…`) and `zmk-studio-messages`.
-Of those, `lvgl` and `hal_stm32` are pinned to commits, and `zephyr` and `zmk-studio-messages` to
-branches — `v4.1.0+zmk-fixes`, which looks like a version but is the default branch of
-`zmkfirmware/zephyr`, and `customkeyboards`. This repository can pin both, and the entries to do
-it are under "Bumping the pin"; it does not yet.
+Two of those rows are overrides rather than imports, and the reason is the whole of "The two pins
+this repository applies itself": the fork's manifest leaves `zephyr` and `zmk-studio-messages` on
+branches, so a build that trusted it could move the RTOS without this repository changing.
 
 There are **no third-party display modules**, which is the point of
 [ADR 0002](docs/adr/0002-own-the-display-stack.md): the count fell from three to one rather than
@@ -552,7 +575,8 @@ shifting sideways.
 | `The committed Artwork data failed verification` | `display/art/*.c` or `manifest.json` hand-edited, or a master changed without a regenerate | `./scripts/artwork.sh` |
 | `TEMPER_ARTWORK='…' is not a known Artwork` | A name with no committed data file | Pick a name from `display/art/`, or add the piece first |
 | `multiple definition of 'zmk_display_status_screen'` | Both Status Screens compiled — the role Kconfig that selects one changed | Fix `CMakeLists.txt` / `Kconfig.defconfig`, not the Status Screens |
-| A half's panel never lights | No Status Screen compiled: ZMK's weak stub returns NULL and the panel stays blanked, and this builds cleanly | Check the role Kconfig that selects that half's Status Screen file; this direction is silent, so a panel change needs the on-device check |
+| `This image must contain exactly one Status Screen, but 0 were registered` | A `zephyr_library_sources()` line for the half's screen was removed or renamed | Put it back. Without one, ZMK's weak NULL stub links cleanly and the panel never lights — the check exists because that failure is otherwise silent |
+| A half's panel never lights but the build is green | Something below the build: the panel's own initialisation, a Widget that never receives an event, or a screen that draws nothing visible | This is the on-device inspection (spec S4); the build-side causes are now refused at configure time |
 | Weird input, dropped keys, one half not connecting | The halves are running different firmware | Flash both halves from the same build |
 
 ## Notes for agents
@@ -561,11 +585,14 @@ shifting sideways.
 2. **A west entry here overrides the imported one, silently.** West resolves `config/west.yml`'s
    `projects:` before the fork's import and drops the duplicate, so an entry for `zephyr`,
    `lvgl`, `hal_stm32` or `zmk-studio-messages` wins rather than erroring. Do it deliberately,
-   repeat the fork's `remote` and `path`, and change only the `revision`. The two that need it to
-   satisfy the immutability rule are `zephyr` and `zmk-studio-messages`, both branch-pinned by
-   the fork; a `remote:` name must be declared in the same file, so pinning `zephyr` also means
-   adding the `zmkfirmware` remote.
-3. **Bumping the pin means two files**, and the two SHAs must be equal.
+   repeat the fork's `remote`, `path` and (for `zephyr`) `clone-depth` and `name-blocklist`, and
+   change only the `revision`. `config/west.yml` already does this for `zephyr` and
+   `zmk-studio-messages`, which the fork pins to branches; a `remote:` name must be declared in the
+   same file, so that file also declares `zmkfirmware`.
+3. **Bumping the pin means two files** — `config/west.yml` and `.github/workflows/build.yml` — and
+   the two SHAs must be equal. Re-read the new base's `app/west.yml` while you are there: the two
+   overrides above win over it, so a base that moved `v4.1.0+zmk-fixes` or `customkeyboards` will
+   keep this repository on the older Zephyr unless the entries are updated too.
 4. **A Keymap or Physical Layout change means regenerating `assets/temper_keymap.svg` in the same
    commit**, or CI goes red after a locally green build.
 5. **Do not recreate `boards/shields/temper/temper.conf`.** It would be read by nothing. Edit

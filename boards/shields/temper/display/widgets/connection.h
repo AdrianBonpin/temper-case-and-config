@@ -24,5 +24,8 @@ struct temper_widget_connection {
 /*
  * Create the Widget's objects as children of `parent` and start following
  * firmware events.
+ *
+ * `_create`, not `_init`: ZMK_DISPLAY_WIDGET_LISTENER generates a
+ * `widget_connection_init()` whose job is to repaint from the current state.
  */
-int temper_widget_connection_init(struct temper_widget_connection *widget, lv_obj_t *parent);
+int temper_widget_connection_create(struct temper_widget_connection *widget, lv_obj_t *parent);

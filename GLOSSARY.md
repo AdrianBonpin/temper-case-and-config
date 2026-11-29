@@ -10,9 +10,10 @@ The single authoritative description of what each key does on each layer.
 _Avoid_: "keymap file" when what is meant is a copy of one.
 
 **Shadowed Keymap**:
-A keymap that is present in the tree but never built, because the build gives the configuration
-directory precedence over the shield's own directory. Exactly one such file exists today and is
-scheduled for deletion.
+A keymap present in the tree that is never built, because the build gives the configuration
+directory's Keymap precedence over the shield's own. Temper had exactly one, and it is gone: the tree
+holds one Keymap, `config/temper.keymap`. The term stays because the mechanism has not gone — a
+second `*.keymap` placed in the shield's directory would be shadowed exactly as silently as before.
 _Avoid_: "the shield keymap", "the other keymap".
 
 **Reserved Layer**:

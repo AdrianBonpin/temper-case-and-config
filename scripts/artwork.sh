@@ -22,7 +22,8 @@
 #
 # The generator's only dependency is Pillow, pinned in
 # scripts/artwork/requirements.txt; a throwaway virtualenv is created unless
-# ARTWORK_VENV points at a reusable one.
+# ARTWORK_VENV points at a reusable one. That preamble is shared with
+# scripts/keymap-diagram.sh and lives in scripts/python-env.sh.
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -33,10 +34,8 @@ CHECKER=$ROOT/scripts/artwork/check_generated.py
 GENERATOR=$ROOT/scripts/artwork/generate_artwork.py
 REQUIREMENTS=$ROOT/scripts/artwork/requirements.txt
 
-die() {
-    printf 'artwork: %s\n' "$*" >&2
-    exit 1
-}
+TEMPER_LABEL=artwork
+. "$ROOT/scripts/python-env.sh"
 
 [ -f "$CHECKER" ] || die "missing $CHECKER"
 
@@ -59,25 +58,11 @@ case "${1:-}" in
         ;;
 esac
 
-for path in "$ART/artwork.json" "$LAYOUT" "$GENERATOR" "$REQUIREMENTS"; do
+for path in "$ART/artwork.json" "$LAYOUT" "$GENERATOR"; do
     [ -f "$path" ] || die "missing $path"
 done
-python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' ||
-    die "python3 is $(python3 -V 2>&1), but the generator needs >= 3.12"
 
-VENV=${ARTWORK_VENV:-}
-if [ -z "$VENV" ]; then
-    VENV=$(mktemp -d "${TMPDIR:-/tmp}/artwork-venv.XXXXXX")
-    trap 'rm -rf "$VENV"' EXIT
-fi
+temper_venv "$REQUIREMENTS" "${ARTWORK_VENV:-}"
 
-if [ ! -x "$VENV/bin/python" ]; then
-    python3 -m venv "$VENV"
-fi
-if ! "$VENV/bin/python" -c 'from PIL import Image' 2>/dev/null; then
-    "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check -r "$REQUIREMENTS" ||
-        die "could not install the pinned Pillow from $REQUIREMENTS"
-fi
-
-"$VENV/bin/python" "$GENERATOR" --art-dir "$ART" --out "$OUT" --layout "$LAYOUT"
+"$TEMPER_VENV/bin/python" "$GENERATOR" --art-dir "$ART" --out "$OUT" --layout "$LAYOUT"
 verify

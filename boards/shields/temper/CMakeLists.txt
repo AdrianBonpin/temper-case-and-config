@@ -81,6 +81,11 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
   # to be pointed at them. Same line as the in-tree nice_view shield.
   zephyr_library_include_directories(${CMAKE_SOURCE_DIR}/include)
 
+  # The shapes both halves draw with — a lit rectangle, an outline, a lit label,
+  # the Segmented Fill's lit count, and the battery reading. Compiled into either
+  # half, so it is added here rather than inside the role branches below.
+  zephyr_library_sources(display/mono_objects.c)
+
   # Each half supplies its own Status Screen, and exactly one of these files
   # defines zmk_display_status_screen(). They are selected at build time, not
   # branched on at runtime: the two halves are two separate firmware images
@@ -123,14 +128,16 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
         "a corrupted picture:\n${TEMPER_ARTWORK_CHECK_ERROR}${TEMPER_ARTWORK_CHECK_OUTPUT}")
     endif()
 
-    # What the C sources see: the selected name, and one switch per piece so a
-    # piece can differ in code if it ever has to. display/artwork.h refuses to
-    # compile without TEMPER_ARTWORK_SELECTED, so a hand-run build that never
-    # reached this file fails loudly instead of drawing nothing.
-    string(TOUPPER "${TEMPER_ARTWORK}" TEMPER_ARTWORK_UPPER)
-    zephyr_library_compile_definitions(
-      TEMPER_ARTWORK_${TEMPER_ARTWORK_UPPER}=1
-      TEMPER_ARTWORK_SELECTED="${TEMPER_ARTWORK}")
+    # What the C sources see: the selected name. display/artwork.h refuses to
+    # compile without it, so a hand-run build that never reached this file fails
+    # loudly instead of drawing nothing.
+    #
+    # Deliberately one definition and not one per piece: nothing reads a
+    # `TEMPER_ARTWORK_<NAME>` switch, and a build that had one would invite a
+    # `#ifdef` in the display code that makes adding a fifth piece a code change
+    # rather than a data one. A piece that ever genuinely needs different code is
+    # the moment to add the switch back, not before.
+    zephyr_library_compile_definitions(TEMPER_ARTWORK_SELECTED="${TEMPER_ARTWORK}")
 
     zephyr_library_sources(display/status_peripheral.c)
     # The Charging Indicator's bolt is the Central half's, deliberately: it is
@@ -142,4 +149,58 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
     # image data and the `temper_artwork` the Status Screen draws.
     zephyr_library_sources(display/art/${TEMPER_ARTWORK}.c)
   endif()
+
+  # ---------------------------------------------------------------------------
+  # Exactly one Status Screen, checked rather than intended.
+  #
+  # ZMK declares zmk_display_status_screen() weak, returning NULL. A half whose
+  # image contains no strong definition therefore links cleanly and boots to a
+  # blank panel: app/src/display/main.c returns before lv_scr_load() and
+  # unblank_display_cb(), and the images build with CONFIG_LOG=n, so even the
+  # "No status screen provided" message is not compiled in. Nothing about that
+  # failure is visible in a build log or a symbol table unless you go looking, and
+  # the panel simply stays dark. The opposite mistake — both screens compiled —
+  # is already loud ("multiple definition of 'zmk_display_status_screen'"), so the
+  # silent direction is the one worth a check.
+  #
+  # The check reads the sources that were actually registered on this library, so
+  # it is not a restatement of the `if()` above: deleting a
+  # zephyr_library_sources() line for a screen, or letting both branches add one,
+  # changes the count. The second half of it verifies that each registered screen
+  # really defines the symbol, because a rename inside the file would otherwise
+  # link against the weak stub and ship the same dark panel.
+  # ---------------------------------------------------------------------------
+  get_target_property(TEMPER_LIBRARY_SOURCES ${ZEPHYR_CURRENT_LIBRARY} SOURCES)
+  set(TEMPER_STATUS_SCREENS "")
+  foreach(source IN LISTS TEMPER_LIBRARY_SOURCES)
+    if(source MATCHES "status_(central|peripheral)\\.c$")
+      list(APPEND TEMPER_STATUS_SCREENS "${source}")
+    endif()
+  endforeach()
+  list(LENGTH TEMPER_STATUS_SCREENS TEMPER_STATUS_SCREEN_COUNT)
+  if(NOT TEMPER_STATUS_SCREEN_COUNT EQUAL 1)
+    message(FATAL_ERROR
+      "This image must contain exactly one Status Screen, but "
+      "${TEMPER_STATUS_SCREEN_COUNT} were registered (${TEMPER_STATUS_SCREENS}). "
+      "With none, zmk_display_status_screen() falls back to ZMK's weak NULL stub "
+      "and the panel never lights — silently, because CONFIG_LOG is off in these "
+      "images. With two, the link fails on a duplicate definition. Add or remove a "
+      "zephyr_library_sources() line above; one half supplies one screen.")
+  endif()
+  foreach(screen IN LISTS TEMPER_STATUS_SCREENS)
+    set(TEMPER_SCREEN_FILE ${CMAKE_CURRENT_LIST_DIR}/${screen})
+    if(NOT EXISTS ${TEMPER_SCREEN_FILE})
+      message(FATAL_ERROR
+        "${screen} is registered as this half's Status Screen but "
+        "${TEMPER_SCREEN_FILE} does not exist.")
+    endif()
+    file(READ ${TEMPER_SCREEN_FILE} TEMPER_SCREEN_TEXT)
+    if(NOT TEMPER_SCREEN_TEXT MATCHES "lv_obj_t[ ]*\\*[ ]*zmk_display_status_screen[ ]*\\(")
+      message(FATAL_ERROR
+        "${screen} is registered as this half's Status Screen but does not define "
+        "lv_obj_t *zmk_display_status_screen(...). Without that strong definition "
+        "the image links against ZMK's weak NULL stub and ships a panel that never "
+        "lights.")
+    endif()
+  endforeach()
 endif()

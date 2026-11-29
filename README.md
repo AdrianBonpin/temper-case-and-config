@@ -34,20 +34,23 @@ taken from a module.
 
 ## Firmware dependencies
 
-One project is fetched and pinned by this repository; everything else arrives through it.
+Every project a build fetches is pinned to a commit; none follows a branch. Three are declared in
+[`config/west.yml`](config/west.yml), and the rest arrive through the first one's imported manifest
+— and, beneath that, through Zephyr's own.
 
 | Project | Pinned to | Provides |
 | --- | --- | --- |
-| [`danielsvane/zmk`](https://github.com/danielsvane/zmk), branch `customkeyboards` | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | The firmware base: ZMK with combos and runtime behaviour editing, on Zephyr `v4.1.0+zmk-fixes` (a branch) and LVGL 9.3 |
+| [`danielsvane/zmk`](https://github.com/danielsvane/zmk), branch `customkeyboards` | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | The firmware base: ZMK with combos and runtime behaviour editing, on Zephyr 4.1 and LVGL 9.3 |
+| `zephyr` (`zmkfirmware/zephyr`) | commit `10ba6d0cb38bc3d258775d27982f707599320085` | The RTOS |
+| `zmk-studio-messages` (`danielsvane/zmk-studio-messages`) | commit `d06625ce4a13e72d949f987b765145acafd9e15b` | The ZMK Studio protocol messages |
 
-That fork's own manifest is imported and supplies `zephyr`, `lvgl`, `hal_stm32` and
-`zmk-studio-messages`; this repository declares none of them itself. `lvgl` and `hal_stm32` are
-pinned to commits there, but **two** are pinned to branches rather than commits — `zephyr` on
-`v4.1.0+zmk-fixes`, which looks like a version and is the default branch of `zmkfirmware/zephyr`,
-and `zmk-studio-messages` on `customkeyboards` — so each is frozen only by what its branch points
-at today. This repository can pin both by naming them in `config/west.yml`, because a project
-named in the importing manifest overrides the imported one; [`AGENTS.md`](AGENTS.md) has the two
-entries, and the gap is tracked for the review gate.
+The first is the base. Its own `app/west.yml` is imported and supplies `lvgl` and `hal_stm32` (both
+by commit there) plus whatever `zephyr`'s manifest pulls in. It leaves `zephyr` and
+`zmk-studio-messages` on branches — `v4.1.0+zmk-fixes`, which looks like a version and is in fact
+the default branch of `zmkfirmware/zephyr`, and `customkeyboards` — so `config/west.yml` names both
+and pins them to commits: a project named in the importing manifest overrides the imported one.
+[`AGENTS.md`](AGENTS.md) explains why those two entries repeat the fork's `clone-depth` and module
+blocklist, and what to check when the base moves.
 
 The **display stack is not a dependency**: it lives in
 [`boards/shields/temper/display/`](boards/shields/temper/display). The two display modules this
