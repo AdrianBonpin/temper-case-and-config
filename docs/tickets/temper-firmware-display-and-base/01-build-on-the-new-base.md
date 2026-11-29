@@ -35,5 +35,5 @@ something to work around.
 build. Everything the build can prove was verified against the merged tree.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/3
-**Tracker state:** in_progress
+**Tracker state:** done
 **Status:** done
