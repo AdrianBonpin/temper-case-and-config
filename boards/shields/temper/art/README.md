@@ -36,7 +36,7 @@ changes — the build matrix names the piece (`-DTEMPER_ARTWORK=<name>`) and
 | `dog` | 8 | 125 ms | Hand-drawn on the destination pixel grid (`.research/art/render.py` in the feature workspace). Breathing plus a blink run. |
 | `chocolate` | 4 | 180 ms | The owner's own chocolate-bar drawing, carried over from the previous keyboard and re-cut for this panel. The four frames differ along the wrapper's lower edge: the shimmer. |
 | `rose` | 8 | 150 ms | The owner's own rose drawing, carried over from the previous keyboard and re-cut for this panel. A slow sway, with the bloom anchored so only the stem and the leaf tips move. |
-| `night_sky` | 1 | — | The night-sky splash from the previous keyboard, 126x24, pasted at (1, 4) — the centre of a 128x32 panel — and committed here at the panel's size. Already pixel art, not redrawn. |
+| `night_sky` | 1 | — | The night-sky Artwork carried over from the previous keyboard (its boot splash there), 126x24, pasted at (1, 4) — the centre of a 128x32 panel — and committed here at the panel's size. Already pixel art, not redrawn. |
 
 All four are monochrome one-bit — PNG bit depth 1, colour type 0 (greyscale),
 no ancillary chunks at all, so no text, no comment, no time stamp and no profile
@@ -59,8 +59,9 @@ drawing, by `.research/art/rose_convert.py`: binarise at ink threshold 140,
   here are the ink only. The reduction is lossy by nature (a 1024 px drawing on a
   128 px-wide panel); what is committed is the resulting one-bit art, which the
   firmware data reproduces exactly.
-* `night_sky` is the previous keyboard's splash, already one-bit pixel art at
-  126x24; only its position on this panel was chosen here.
+* `night_sky` is the previous keyboard's boot splash, carried over as an Artwork,
+  already one-bit pixel art at 126x24; only its position on this panel was chosen
+  here.
 
 Frame 0 of each is what ticket 07 shipped. Since ticket 08 the frame count and
 the delay travel with the piece and the Peripheral Status Screen animates a
@@ -74,7 +75,7 @@ frame 5. `dog`'s repeats are how the drawing was authored — the hold is part o
 the loop's rhythm — and `rose`'s are inherent to sampling a periodic sway: the
 sway amplitudes per frame are 0, +42, +66, +42, 0, −42, −66, −42 source pixels,
 so the rest pose appears twice and each 42-pixel extreme twice. It is recorded
-here because the frame *count* is what the animation divides its duration by and
+here because the frame *count* is what the frame sequence divides its duration by and
 a reader of the generated data will notice the duplicate digests.
 
 ## Why the corner matters here
@@ -82,8 +83,8 @@ a reader of the generated data will notice the duplicate digests.
 The Peripheral half reserves the bottom-right corner of the panel for its own
 battery, percentage and Charging Indicator (`../display/layout.h`,
 `TEMPER_CORNER_*`). An Artwork's *source* is allowed to run straight through it —
-the dog's bounding box does — because the screen draws that corner over the
-picture, which is exactly what the mockup did (`hud3.py`'s `R4()` clears the
+the dog's bounding box does — because the Peripheral Status Screen draws that corner
+over the picture, which is exactly what the mockup did (`hud3.py`'s `R4()` clears the
 corner over a copy of the Artwork). The generator records each piece's bounding
 box and whether it reaches into the corner, and prints both, so the fact is on
 the record rather than in someone's head; it is not a requirement the art has to
