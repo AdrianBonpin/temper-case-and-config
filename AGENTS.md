@@ -26,7 +26,7 @@ Two documents are part of the design, not decoration:
 | Item | Value | Where it is recorded |
 | --- | --- | --- |
 | Firmware base | `danielsvane/zmk`, branch `customkeyboards`, pinned to commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | `config/west.yml` |
-| That base's Zephyr / graphics library | `v4.1.0+zmk-fixes` / LVGL 9.3 | the fork's own `app/west.yml` |
+| That base's Zephyr / graphics library | `v4.1.0+zmk-fixes` (a branch, not a tag) / LVGL 9.3 | the fork's own `app/west.yml` |
 | Build harness | `build-user-config.yml` from the **same** fork commit | `.github/workflows/build.yml` |
 | Board identifier | `nice_nano//zmk` | `build.yaml` and every local build |
 | Shields | `temper_left` (Central) and `temper_right` (Peripheral) here; `settings_reset` comes from the base | `boards/shields/temper/`, and `app/boards/shields/settings_reset` in the fork |
@@ -46,13 +46,19 @@ third-party display modules do not run on that graphics library.
 
 `config/west.yml` declares **one** project — `zmk`, the fork, at a commit. The fork's own
 `app/west.yml` is imported, and that is what supplies `zephyr`, `lvgl`, `hal_stm32` and
-`zmk-studio-messages`.
+`zmk-studio-messages`. Two of those four are pinned to a **branch** rather than a commit, so the
+spec's "every west project pinned to an immutable reference" is not met yet; the inventory and the
+fix are under "Bumping the pin".
 
 An entry of the same name added to `config/west.yml` would **not** be rejected as a duplicate:
 west resolves this file's `projects:` before the fork's import and silently drops the imported
 project of the same name (`west/manifest.py`: `_add_project` adds nothing when the name is already
-known, and only a duplicate *within one file* is an error). So an entry here is an *override*, and
-it has to repeat the fork's `remote` and `path` exactly — change the `revision`, not the location.
+known; a duplicate name *within one file* is reported as a malformed manifest — `project name p
+used twice in …`, against `west/manifest-schema.yml`). So an entry here is an *override*, and it
+has to repeat the fork's `remote` and `path` exactly — change the `revision`, not the location.
+Note that a `remote:` name has to be declared in the same file it is used in: west answers
+`project … remote … is not defined` otherwise, so the `zephyr` entry below also needs the
+`zmkfirmware` remote added beside the existing `danielsvane` one.
 
 ### The pin lives in two places, and they must stay equal
 
@@ -88,21 +94,67 @@ grep -n 'uses:' .github/workflows/build.yml  # ...build-user-config.yml@504adc5b
 7. Commit both files together, on a feature branch, then open a pull request into `prod`.
 
 **Known gap, and it is fixable here.** The fork's imported manifest is what pins everything other
-than `zmk`: `zephyr` by tag (`v4.1.0+zmk-fixes`), `lvgl` and `hal_stm32` by commit, and
-`zmk-studio-messages` by **branch** (`customkeyboards`). A branch is not an immutable reference, so
-that one dependency is frozen only by whatever the branch happens to point at — today
-`d06625ce4a13e72d949f987b765145acafd9e15b`, which is the commit this repository's local and CI
-builds currently resolve to. A later `west update` can move it without this repository changing.
+than `zmk`, and **two** of the four are pinned to a moving reference rather than an immutable one:
 
-The fix is one entry in `config/west.yml`, because the importing manifest wins over the import:
-name the project there and the fork's branch pin is ignored. Verified on a manifest-only scratch
-workspace with the same shape (a wrapper manifest importing `app/west.yml`, the project at
-`modules/msgs/zmk-studio-messages`): without the entry the branch tip was checked out; with it,
-`west manifest --resolve` showed one entry at the pinned commit, `west manifest --validate` exited
-0 with no duplicate or warning, and `west update` checked out that commit. The entry looks like
-this:
+| Project | The fork pins it to | Immutable? |
+| --- | --- | --- |
+| `zephyr` | `v4.1.0+zmk-fixes` | **No.** That looks like a version and is a **branch** — in fact the default branch of `zmkfirmware/zephyr`; no tag of that name exists. Today it points at `10ba6d0cb38bc3d258775d27982f707599320085` |
+| `lvgl` | `f1db87ee98f1810328a8419572fa42a3b5f352ae` | yes, a commit |
+| `hal_stm32` | `4fcc3a3f32abe1c4cb76d9d1cef967728dd03908` | yes, a commit |
+| `zmk-studio-messages` | `customkeyboards` | **No.** A branch. Today it points at `d06625ce4a13e72d949f987b765145acafd9e15b` |
+
+Both moving pins are frozen only by what their branch happens to point at — the RTOS included — so
+a later `west update` can move either without this repository changing.
+
+Both are fixable here with the same mechanism: name the project in `config/west.yml` and the
+importing manifest wins over the import. Verified on a manifest-only scratch workspace with the
+same shape (a wrapper manifest importing `app/west.yml`, which branch-pins two projects — one at
+the workspace root, one under `modules/msgs/…`): without the entries the branch tips were checked
+out; with them, `west manifest --resolve` showed one entry per project at the pinned commits,
+`west manifest --validate` exited 0 with no duplicate or warning, and `west update` checked out
+those commits. **Two entries** are needed to satisfy the immutability rule — one per
+branch-pinned project:
+
+> **An override replaces the whole project definition, not just its revision.** Every field the
+> fork's entry carries has to be repeated. For `zephyr` that includes `clone-depth: 1` and the
+> `import:` block that pulls in Zephyr's own module manifests; leave the block out and those
+> projects are never resolved at all — verified on the same scratch workspace, where the module
+> project that `zephyr`'s manifest declares disappeared from `west manifest --resolve` until the
+> block was repeated.
 
 ```yaml
+  remotes:
+    - name: danielsvane                       # already declared
+      url-base: https://github.com/danielsvane
+    - name: zmkfirmware                       # add this: the zephyr entry names it
+      url-base: https://github.com/zmkfirmware
+  projects:
+    # The fork's own entry, field for field, with the branch replaced by a commit.
+    - name: zephyr
+      remote: zmkfirmware
+      revision: 10ba6d0cb38bc3d258775d27982f707599320085   # a commit, not the branch
+      path: zephyr
+      clone-depth: 1
+      import:
+        name-blocklist:
+          - ci-tools
+          - hal_altera
+          - hal_cypress
+          - hal_infineon
+          - hal_microchip
+          - hal_nxp
+          - hal_openisa
+          - hal_xtensa
+          - hal_st
+          - hal_ti
+          - loramac-node
+          - mcuboot
+          - mcumgr
+          - net-tools
+          - openthread
+          - edtt
+          - trusted-firmware-m
+    # No import in the fork's entry either, so the override needs none.
     - name: zmk-studio-messages
       remote: danielsvane
       revision: d06625ce4a13e72d949f987b765145acafd9e15b   # a commit, not the branch
@@ -266,8 +318,8 @@ home so it cannot drift; the invariants worth repeating for a contributor are:
 - A bad flash is recoverable: the nice!nano's bootloader is reachable over USB (double-click reset)
   whatever is on the chip.
 - `v1.0.0` is the previous published release and the firmware-level fallback. Its assets are still
-there, but GitHub does not enforce immutability for this repository, so treat them as published
-rather than guaranteed: keep a local copy of the three `.uf2` files if a rollback matters.
+  there, but GitHub does not enforce immutability for this repository, so treat them as published
+  rather than guaranteed: keep a local copy of the three `.uf2` files if a rollback matters.
 - A normal firmware flash leaves the settings partition alone, so Bluetooth bonds and saved Studio
   edits survive it; the `RESET` artifact is the way to clear them.
 
@@ -448,7 +500,7 @@ Keymap: UPPERCASE keycodes as binding parameters, binding matrices aligned by co
 names descriptive (`BASE`, `NAV`, `NUM`, `FUNC`…), `display-name` three characters.
 
 YAML: 2-space indentation, everything this repository declares pinned to a commit or a tag —
-never a branch. (One imported project is still on a branch: see the gap under "Bumping the pin".)
+never a branch. (Two imported projects are still on a branch: see the gap under "Bumping the pin".)
 
 C (the display stack): SPDX header, and a comment that records what the code cannot say on its own
 — a geometry derivation, a measured flash or RAM cost, a library behaviour being relied on.
@@ -462,9 +514,11 @@ One project is declared in this repository. Everything else arrives through it.
 | `zmk` (`danielsvane/zmk`, branch `customkeyboards`) | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | ZMK with the combos subsystem, the runtime behaviour pool, the new board naming, Zephyr 4.1 and LVGL 9.3 | [ADR 0001](docs/adr/0001-build-firmware-on-the-zmk-fork.md) |
 
 Imported by that fork's own `app/west.yml`, and therefore not declared here: `zephyr`
-(`v4.1.0+zmk-fixes`), `lvgl` (`f1db87ee…`), `hal_stm32` (`4fcc3a3f…`) and `zmk-studio-messages`,
-which the fork pins to the `customkeyboards` branch instead of a commit. This repository can pin
-it, and the entry to do it is under "Bumping the pin"; it does not yet.
+(`v4.1.0+zmk-fixes`), `lvgl` (`f1db87ee…`), `hal_stm32` (`4fcc3a3f…`) and `zmk-studio-messages`.
+Of those, `lvgl` and `hal_stm32` are pinned to commits, and `zephyr` and `zmk-studio-messages` to
+branches — `v4.1.0+zmk-fixes`, which looks like a version but is the default branch of
+`zmkfirmware/zephyr`, and `customkeyboards`. This repository can pin both, and the entries to do
+it are under "Bumping the pin"; it does not yet.
 
 There are **no third-party display modules**, which is the point of
 [ADR 0002](docs/adr/0002-own-the-display-stack.md): the count fell from three to one rather than
@@ -490,7 +544,10 @@ shifting sideways.
 2. **A west entry here overrides the imported one, silently.** West resolves `config/west.yml`'s
    `projects:` before the fork's import and drops the duplicate, so an entry for `zephyr`,
    `lvgl`, `hal_stm32` or `zmk-studio-messages` wins rather than erroring. Do it deliberately,
-   repeat the fork's `remote` and `path`, and change only the `revision`.
+   repeat the fork's `remote` and `path`, and change only the `revision`. The two that need it to
+   satisfy the immutability rule are `zephyr` and `zmk-studio-messages`, both branch-pinned by
+   the fork; a `remote:` name must be declared in the same file, so pinning `zephyr` also means
+   adding the `zmkfirmware` remote.
 3. **Bumping the pin means two files**, and the two SHAs must be equal.
 4. **A Keymap or Physical Layout change means regenerating `assets/temper_keymap.svg` in the same
    commit**, or CI goes red after a locally green build.

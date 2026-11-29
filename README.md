@@ -38,14 +38,16 @@ One project is fetched and pinned by this repository; everything else arrives th
 
 | Project | Pinned to | Provides |
 | --- | --- | --- |
-| [`danielsvane/zmk`](https://github.com/danielsvane/zmk), branch `customkeyboards` | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | The firmware base: ZMK with combos and runtime behaviour editing, on Zephyr `v4.1.0+zmk-fixes` and LVGL 9.3 |
+| [`danielsvane/zmk`](https://github.com/danielsvane/zmk), branch `customkeyboards` | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | The firmware base: ZMK with combos and runtime behaviour editing, on Zephyr `v4.1.0+zmk-fixes` (a branch) and LVGL 9.3 |
 
 That fork's own manifest is imported and supplies `zephyr`, `lvgl`, `hal_stm32` and
-`zmk-studio-messages`; this repository declares none of them itself. One of the four is pinned by
-the fork to a branch rather than a commit — `zmk-studio-messages` on `customkeyboards` — so it is
-frozen only by what that branch points at today. This repository can pin it by naming it in
-`config/west.yml`, because a project named in the importing manifest overrides the imported one;
-[`AGENTS.md`](AGENTS.md) has the entry, and the gap is tracked for the review gate.
+`zmk-studio-messages`; this repository declares none of them itself. `lvgl` and `hal_stm32` are
+pinned to commits there, but **two** are pinned to branches rather than commits — `zephyr` on
+`v4.1.0+zmk-fixes`, which looks like a version and is the default branch of `zmkfirmware/zephyr`,
+and `zmk-studio-messages` on `customkeyboards` — so each is frozen only by what its branch points
+at today. This repository can pin both by naming them in `config/west.yml`, because a project
+named in the importing manifest overrides the imported one; [`AGENTS.md`](AGENTS.md) has the two
+entries, and the gap is tracked for the review gate.
 
 The **display stack is not a dependency**: it lives in
 [`boards/shields/temper/display/`](boards/shields/temper/display). The two display modules this
