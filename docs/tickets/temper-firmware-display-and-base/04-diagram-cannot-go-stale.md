@@ -16,7 +16,7 @@ matches it, with no second manual step.
   bindings the drawing tool cannot parse, and layer-count regressions. Misses everything about
   execution: a perfect diagram and broken firmware are entirely compatible.
 
-- [ ] A successful build produces the Keymap diagram from the live Keymap as a downloadable artifact.
+- [x] A successful build produces the Keymap diagram from the live Keymap as a downloadable artifact.
 - [x] Every layer is rendered, and the four Reserved Layer slots do not break generation.
 - [x] The committed picture the README points at is replaced by the generated one, or clearly marked as
       generated.
@@ -81,3 +81,8 @@ not a geometry source, and out of scope here.
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/6
 **Tracker state:** done
 **Status:** done
+
+Verified by real CI after integration: workflow run 46275658884 (pull_request, integration head d691df6) passed
+`Keymap diagram` in 16 s alongside all three firmware entries at `nice_nano//zmk`. `gh run download 46275658884
+-n keymap-diagram` produced a 70 198-byte `temper_keymap.svg` byte-identical to `assets/temper_keymap.svg`
+(`cmp` clean), so the artifact is downloadable from a successful run and is the same picture the README shows.
