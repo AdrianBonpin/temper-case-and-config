@@ -6,6 +6,11 @@ config ZMK_KEYBOARD_NAME
 config ZMK_SPLIT_ROLE_CENTRAL
     default y
 
+# The editor endpoint lives on the central half: it owns USB and Bluetooth,
+# and the reserved keymap layers exist so Studio can populate them.
+config ZMK_STUDIO
+    default y
+
 endif
 
 if SHIELD_TEMPER_LEFT || SHIELD_TEMPER_RIGHT
@@ -13,7 +18,16 @@ if SHIELD_TEMPER_LEFT || SHIELD_TEMPER_RIGHT
 config ZMK_SPLIT
     default y
 
+# Both halves carry the panel declared in temper.dtsi, so both build the
+# display stack. Each half supplies its own status screen.
+config ZMK_DISPLAY
+    default y
+
 if ZMK_DISPLAY
+
+choice ZMK_DISPLAY_STATUS_SCREEN
+    default ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+endchoice
 
 config I2C
     default y
@@ -25,6 +39,9 @@ endif # ZMK_DISPLAY
 
 if LVGL
 
+# Panel sizing, in the symbols the graphics library's Zephyr port actually
+# reads: rendering buffer as a percentage of the 128x32 panel, one bit per
+# pixel, one-bit colour depth (see zephyr/modules/lvgl/lvgl.c).
 config LV_Z_VDB_SIZE
     default 64
 
@@ -37,6 +54,23 @@ config LV_Z_BITS_PER_PIXEL
 choice LV_COLOR_DEPTH
     default LV_COLOR_DEPTH_1
 endchoice
+
+# Draw on a dedicated work queue so display updates never run on the system
+# work queue alongside Bluetooth, the split stack and Studio.
+choice ZMK_DISPLAY_WORK_QUEUE
+    default ZMK_DISPLAY_WORK_QUEUE_DEDICATED
+endchoice
+
+# RAM charged to the display, declared rather than inherited from a default,
+# because the nice!nano has 256 KB shared with the split, Bluetooth and Studio.
+# The central half carries the most widgets; these are the sizes the previous
+# firmware ran with.
+config LV_Z_MEM_POOL_SIZE
+    default 8192 if ZMK_SPLIT_ROLE_CENTRAL
+    default 4096
+
+config ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE
+    default 3072
 
 endif # LVGL
 

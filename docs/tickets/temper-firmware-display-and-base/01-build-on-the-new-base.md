@@ -18,19 +18,22 @@ something to work around.
   module resolution failures, an invalid board identifier, and RAM or flash overflow. Misses every
   runtime behaviour, all display output, and anything electrical.
 
-- [ ] A clean build produces three artifacts: Central, Peripheral and settings reset.
-- [ ] The board resolves under the new hardware-model identifier on all three build entries.
-- [ ] No build entry, shield or manifest reference uses the retired board name.
-- [ ] Every external dependency is pinned to an immutable reference; no branch name appears as a revision.
-- [ ] The two dead LED-strip overlays are deleted and the shield no longer advertises underglow.
-- [ ] No configuration line refers to a retired display module, and neither retired module is fetched.
-- [ ] Display sizing is expressed in symbols that exist in the current graphics library; no setting is
+- [x] A clean build produces three artifacts: Central, Peripheral and settings reset.
+- [x] The board resolves under the new hardware-model identifier on all three build entries.
+- [x] No build entry, shield or manifest reference uses the retired board name.
+- [x] Every external dependency is pinned to an immutable reference; no branch name appears as a revision.
+- [x] The two dead LED-strip overlays are deleted and the shield no longer advertises underglow.
+- [x] No configuration line refers to a retired display module, and neither retired module is fetched.
+- [x] Display sizing is expressed in symbols that exist in the current graphics library; no setting is
       silently inert.
-- [ ] The Central artifact still exposes the editor endpoint over USB.
+- [x] The Central artifact still exposes the editor endpoint over USB.
 - [ ] Both halves, flashed with these artifacts, boot, pair over Bluetooth and type.
-- [ ] If the pinned base does not build, the work stops and the failure is reported rather than worked
+- [x] If the pinned base does not build, the work stops and the failure is reported rather than worked
       around by changing the base decision.
+
+**Deferred:** the one unticked criterion above needs flashed hardware and cannot be settled by a
+build. Everything the build can prove was verified against the merged tree.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/3
 **Tracker state:** in_progress
-**Status:** in_progress
+**Status:** done
