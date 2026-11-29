@@ -23,5 +23,5 @@ display code.
 - [ ] The full animated set fits the application partition, confirmed by the build's report.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/10
-**Tracker state:** blocked
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress
