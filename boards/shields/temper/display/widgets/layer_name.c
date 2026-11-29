@@ -76,6 +76,17 @@ int temper_widget_layer_name_init(struct temper_widget_layer_name *widget, lv_ob
     widget->obj = lv_label_create(parent);
 
     lv_obj_set_style_text_font(widget->obj, &lv_font_montserrat_16, LV_PART_MAIN);
+
+    /* Draw in the panel's lit colour.
+     *
+     * This build has no theme: CONFIG_LV_USE_THEME_MONO is only implied by the
+     * *built-in* status screen (app/src/display/Kconfig), and this shield
+     * selects the custom one, so lv_theme_mono_init() is never called
+     * (app/src/display/main.c). A label with no theme and no local colour draws
+     * with the style default, which is black — and on a one-bit panel black is an
+     * unlit pixel, so the name would be drawn and not be visible. */
+    lv_obj_set_style_text_color(widget->obj, lv_color_white(), LV_PART_MAIN);
+
     lv_obj_set_style_text_align(widget->obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_set_width(widget->obj, TEMPER_PANEL_WIDTH);
 
