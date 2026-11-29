@@ -1,0 +1,18 @@
+# Everything the Artwork generator needs, pinned to an exact version.
+#
+# The generator is the only thing in this repository that reads a PNG; it turns
+# the one-bit masters in boards/shields/temper/art/ into the graphics library's
+# I1 data. Pillow is the only dependency, and a PyPI release is published once
+# and cannot be replaced (only yanked, which fails the install loudly instead of
+# changing the picture silently) — the same immutability argument the Keymap
+# diagram's requirements file makes for keymap-drawer.
+#
+# The *build-time* check (scripts/artwork/check_generated.py) deliberately needs
+# none of this: it is standard-library only, so a firmware build can run it with
+# the interpreter Zephyr already found, inside the build container, without a
+# network.
+#
+# To move the pin: install the new version in a throwaway venv, run
+# scripts/artwork.sh, read the generated diff (it should be empty unless a
+# master changed), then update the pin here and keep this header.
+Pillow==12.2.0

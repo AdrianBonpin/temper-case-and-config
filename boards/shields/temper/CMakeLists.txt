@@ -19,6 +19,60 @@
 # The second guard is the display's own Kconfig, so that selecting a temper
 # shield with the display switched off compiles nothing either.
 
+# ---------------------------------------------------------------------------
+# Which Artwork the Peripheral half carries.
+#
+# A plain CMake cache variable, set per matrix entry in build.yaml:
+#
+#     cmake-args: -DTEMPER_ARTWORK=dog
+#
+# The reusable build workflow passes `matrix.cmake-args` straight through to
+# `west build` (unquoted, so it is word-split by the shell), which is why this is
+# a CMake variable and not a Kconfig one. A string-valued `-DCONFIG_...=` would
+# have to survive that shell word-splitting with its quotes intact and lands in
+# Kconfig as a malformed literal, and an undefined symbol assignment is either a
+# fatal error or — worse — silently inert when the symbol is dependency-gated.
+# A cache variable has neither problem: no Kconfig namespace, no quoting rules,
+# and one place to validate it.
+#
+# Valid names are the committed data files in display/art/, so adding a piece
+# does not mean editing this file: the generator writes display/art/<name>.c and
+# the name is accepted here automatically.
+#
+# The default is a real piece rather than "none", because a build with no
+# argument must still produce a working panel: the Peripheral half always has a
+# Status Screen, and a screen with no picture would be a regression in the
+# artifact even though it would compile.
+set(TEMPER_ARTWORK "dog" CACHE STRING
+    "Artwork the Peripheral half carries; a name from boards/shields/temper/display/art")
+
+set(TEMPER_ART_DIR ${CMAKE_CURRENT_LIST_DIR}/display/art)
+# The glob only builds the list of names for an error message; the test that
+# accepts or rejects a name is the EXISTS() below, which cannot go stale. (A glob
+# is evaluated when CMake configures, so a piece added mid-build would be missing
+# from the message until the next configure — which the mistake would trigger.)
+file(GLOB TEMPER_ARTWORK_NAMES RELATIVE ${TEMPER_ART_DIR} ${TEMPER_ART_DIR}/*.c)
+list(TRANSFORM TEMPER_ARTWORK_NAMES REPLACE "\\.c$" "")
+list(SORT TEMPER_ARTWORK_NAMES)
+string(REPLACE ";" ", " TEMPER_ARTWORK_CHOICES "${TEMPER_ARTWORK_NAMES}")
+
+# The name reaches a file path and a preprocessor definition, so it is allowed to
+# be nothing but a lower-case identifier: no slashes, no dots, no dashes.
+if(NOT TEMPER_ARTWORK MATCHES "^[a-z][a-z0-9_]*$")
+  message(FATAL_ERROR
+    "TEMPER_ARTWORK='${TEMPER_ARTWORK}' is not a valid Artwork name "
+    "(lower-case letters, digits and underscores, starting with a letter). "
+    "Available: ${TEMPER_ARTWORK_CHOICES}")
+endif()
+if(NOT EXISTS ${TEMPER_ART_DIR}/${TEMPER_ARTWORK}.c)
+  message(FATAL_ERROR
+    "TEMPER_ARTWORK='${TEMPER_ARTWORK}' is not a known Artwork: there is no "
+    "${TEMPER_ART_DIR}/${TEMPER_ARTWORK}.c. Available: ${TEMPER_ARTWORK_CHOICES}. "
+    "Add a piece with scripts/artwork.sh, or pick one of those.")
+endif()
+
+message(STATUS "Temper Artwork: ${TEMPER_ARTWORK}")
+
 if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
   zephyr_library()
 
@@ -40,6 +94,52 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
     zephyr_library_sources(display/widgets/connection.c)
     zephyr_library_sources(display/widgets/layer_name.c)
   else()
+    # The Artwork data is generated from the committed masters and checked
+    # before it is compiled. Both halves of that live in scripts/artwork/:
+    # generate_artwork.py writes the data and proves it decodes back to the
+    # sprite it came from, check_generated.py re-proves the committed copy still
+    # decodes to what the manifest recorded. This is the second one, run here so
+    # that corrupted or hand-edited image data fails the build instead of
+    # reaching a panel. It needs nothing but Python, which Zephyr has already
+    # found by the time this file is read.
+    if(NOT Python3_EXECUTABLE)
+      message(FATAL_ERROR
+        "No Python interpreter: the Artwork data cannot be verified before it is "
+        "compiled. Zephyr finds one for its own build scripts, so this is a "
+        "broken environment rather than a supported configuration.")
+    endif()
+    execute_process(
+      COMMAND ${Python3_EXECUTABLE}
+              ${CMAKE_CURRENT_LIST_DIR}/../../../scripts/artwork/check_generated.py
+              --manifest ${CMAKE_CURRENT_LIST_DIR}/art/manifest.json
+              --out ${TEMPER_ART_DIR}
+              --quiet
+      RESULT_VARIABLE TEMPER_ARTWORK_CHECK_RESULT
+      OUTPUT_VARIABLE TEMPER_ARTWORK_CHECK_OUTPUT
+      ERROR_VARIABLE TEMPER_ARTWORK_CHECK_ERROR)
+    if(NOT TEMPER_ARTWORK_CHECK_RESULT EQUAL 0)
+      message(FATAL_ERROR
+        "The committed Artwork data failed verification, so this build would ship "
+        "a corrupted picture:\n${TEMPER_ARTWORK_CHECK_ERROR}${TEMPER_ARTWORK_CHECK_OUTPUT}")
+    endif()
+
+    # What the C sources see: the selected name, and one switch per piece so a
+    # piece can differ in code if it ever has to. display/artwork.h refuses to
+    # compile without TEMPER_ARTWORK_SELECTED, so a hand-run build that never
+    # reached this file fails loudly instead of drawing nothing.
+    string(TOUPPER "${TEMPER_ARTWORK}" TEMPER_ARTWORK_UPPER)
+    zephyr_library_compile_definitions(
+      TEMPER_ARTWORK_${TEMPER_ARTWORK_UPPER}=1
+      TEMPER_ARTWORK_SELECTED="${TEMPER_ARTWORK}")
+
     zephyr_library_sources(display/status_peripheral.c)
+    # The Charging Indicator's bolt is the Central half's, deliberately: it is
+    # the same 5x8 mark meaning the same thing. The Bluetooth rune in the same
+    # file is unreferenced here and the linker drops it.
+    zephyr_library_sources(display/icons.c)
+    zephyr_library_sources(display/widgets/reserved_corner.c)
+    # Exactly one Artwork is compiled into an image; that file defines both the
+    # image data and the `temper_artwork` the Status Screen draws.
+    zephyr_library_sources(display/art/${TEMPER_ARTWORK}.c)
   endif()
 endif()
