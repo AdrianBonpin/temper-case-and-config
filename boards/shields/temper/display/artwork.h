@@ -45,9 +45,6 @@ BUILD_ASSERT(LV_IMAGE_HEADER_MAGIC == 0x19, "the I1 descriptor magic changed");
 BUILD_ASSERT(LV_COLOR_FORMAT_I1 == 0x07, "the I1 colour format changed");
 
 struct temper_artwork {
-    /* The build-matrix name of the piece, e.g. "dog". */
-    const char *name;
-
     /* The frames, in order: at least one, all at the panel's size. */
     const lv_image_dsc_t * const *frames;
     uint8_t frame_count;

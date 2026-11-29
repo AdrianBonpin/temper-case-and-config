@@ -17,19 +17,32 @@ All of it live as you use the keyboard.
   reality, and whether the layer name follows the layer you are actually on. Misses rendering faults.
 
 - [x] Battery level is shown as both a Segmented Fill icon and a percentage.
-- [x] The Segmented Fill keeps the battery outline legible at high charge.
+- [ ] The Segmented Fill keeps the battery outline legible at high charge.
 - [x] The Charging Indicator appears beside the percentage, not inside the battery icon.
 - [x] The Charging Indicator means USB power present and does not imply charge current or completion.
 - [x] The connection indicator shows Bluetooth with its profile number when on Bluetooth.
 - [x] The connection indicator shows the word for USB when on USB.
-- [x] The connection indicator changes when the connection changes, without a reboot.
+- [ ] The connection indicator changes when the connection changes, without a reboot.
 - [x] The active layer name is displayed prominently and updates when the layer changes.
 - [ ] Unplugging and replugging the cable changes the Charging Indicator.
 - [ ] The panel is legible at the real panel size, judged on hardware rather than on a scaled preview.
 
-**Deferred:** the two unticked criteria are hardware. The subscription and the draw path for the
-Charging Indicator are proven present in the image (below); what a cable actually does to it, and
-whether 8 px Montserrat is legible on a 128x32 OLED at arm's length, can only be settled on a panel.
+**Deferred:** four criteria are unticked, and all four are hardware. Two were always open — what a
+cable does to the Charging Indicator, and whether 8 px Montserrat is legible on a 128x32 OLED at
+arm's length. Two more are behavioural and are recorded here rather than claimed:
+
+- *The Segmented Fill keeps the battery outline legible at high charge.* Judged on arithmetic only:
+  at 100 % the four blocks occupy x 3..5, 7..9, 11..13, 15..17 on rows 3..9, so the outline's right
+  stroke at x 20 leaves x 18..19 clear, the top and bottom strokes at y 1 and y 11 have rows 2 and 10
+  clear, and the gaps at x 6, 10, 14 separate the blocks. That the frame still *reads* as a battery at
+  a glance is what a panel decides.
+- *The connection indicator changes when the connection changes, without a reboot.* The five
+  subscription structs are decoded from the merged ELF (table below) — the event type object and the
+  listener's callback are both in the image for `zmk_endpoint_changed`,
+  `zmk_ble_active_profile_changed`, `zmk_battery_state_changed`, `zmk_usb_conn_state_changed` and
+  `zmk_layer_state_changed`. The repaint that follows runs on the display work queue and is only
+  visible on hardware.
+
 Also deferred and unclaimed: that the numbers are *truthful* (the firmware reports what
 `zmk_battery_state_of_charge()` says, which is unverified against a real cell), and the visual
 appearance of the whole strip at high charge.

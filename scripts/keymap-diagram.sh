@@ -19,7 +19,8 @@
 #
 # Python needs to be >= 3.12 (keymap-drawer 0.23.0's floor). The dependency set is
 # pinned in scripts/keymap-diagram-requirements.txt; a throwaway virtualenv is created
-# unless KEYMAP_DIAGRAM_VENV points at a reusable one.
+# unless KEYMAP_DIAGRAM_VENV points at a reusable one. That preamble is shared with
+# scripts/artwork.sh and lives in scripts/python-env.sh.
 set -euo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -31,33 +32,16 @@ CONFIG=$ROOT/scripts/keymap-diagram-config.yml
 REQUIREMENTS=$ROOT/scripts/keymap-diagram-requirements.txt
 GENERATOR=$ROOT/scripts/keymap_diagram.py
 
-die() {
-    printf 'keymap-diagram: %s\n' "$*" >&2
-    exit 1
-}
+TEMPER_LABEL=keymap-diagram
+. "$ROOT/scripts/python-env.sh"
 
-for path in "$KEYMAP" "$DTS" "$CONFIG" "$REQUIREMENTS" "$GENERATOR"; do
+for path in "$KEYMAP" "$DTS" "$CONFIG" "$GENERATOR"; do
     [ -f "$path" ] || die "missing $path"
 done
 
-python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' ||
-    die "python3 is $(python3 -V 2>&1), but keymap-drawer needs >= 3.12"
+temper_venv "$REQUIREMENTS" "${KEYMAP_DIAGRAM_VENV:-}"
 
-VENV=${KEYMAP_DIAGRAM_VENV:-}
-if [ -z "$VENV" ]; then
-    VENV=$(mktemp -d "${TMPDIR:-/tmp}/keymap-diagram-venv.XXXXXX")
-    trap 'rm -rf "$VENV"' EXIT
-fi
-
-if [ ! -x "$VENV/bin/python" ]; then
-    python3 -m venv "$VENV"
-fi
-if [ ! -x "$VENV/bin/keymap" ]; then
-    "$VENV/bin/python" -m pip install --quiet --disable-pip-version-check -r "$REQUIREMENTS" ||
-        die "could not install the pinned keymap-drawer set from $REQUIREMENTS"
-fi
-
-exec "$VENV/bin/python" "$GENERATOR" generate \
+exec "$TEMPER_VENV/bin/python" "$GENERATOR" generate \
     --keymap "$KEYMAP" \
     --dts "$DTS" \
     --config "$CONFIG" \

@@ -99,13 +99,14 @@ lv_obj_t *zmk_display_status_screen(void) {
 
     /* The strip, across the top. Each Widget places its own objects in panel
      * coordinates. */
-    temper_widget_battery_level_init(&battery_level_widget, screen);
-    temper_widget_connection_init(&connection_widget, screen);
+    temper_widget_battery_level_create(&battery_level_widget, screen);
+    temper_widget_connection_create(&connection_widget, screen);
 
     /* The layer name, bottom-centred and large — the one line below the strip,
-     * unchanged from the screen that first lit this panel. */
-    temper_widget_layer_name_init(&layer_name_widget, screen);
-    lv_obj_align(temper_widget_layer_name_obj(&layer_name_widget), LV_ALIGN_BOTTOM_MID, 0, 0);
+     * unchanged from the screen that first lit this panel. It anchors itself in
+     * temper_widget_layer_name_create(); aligning it again here would be a second
+     * copy of a decision that belongs with the object. */
+    temper_widget_layer_name_create(&layer_name_widget, screen);
 
     return screen;
 }

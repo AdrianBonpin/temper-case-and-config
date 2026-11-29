@@ -23,6 +23,14 @@ on:
       - 'config/**'
       - 'boards/**'
       - 'build.yaml'
+      # The generator that renders the diagram, and the committed picture it is
+      # compared against. Without these, a push that edits the generator or the
+      # SVG starts no run at all -- and the byte-for-byte drift check at the end
+      # of this file is the only thing that would have caught a stale picture.
+      - 'scripts/**'
+      - 'assets/**'
+      # The Zephyr module file that makes boards/shields/temper part of the build.
+      - 'zephyr/**'
       - '.github/workflows/build.yml'
   pull_request:
     branches:

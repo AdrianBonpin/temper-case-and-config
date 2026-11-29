@@ -20,8 +20,8 @@ reaches the layers that were previously defined only in a file that never built.
   work. Misses everything automatic and cannot be repeated identically.
 
 - [x] Exactly one keymap description exists in the tree; the Shadowed Keymap is deleted.
-- [x] Holding the number and navigation layers together reaches the function layer.
-- [x] The modifier-adaptive backspace behaviours behave as their names imply.
+- [ ] Holding the number and navigation layers together reaches the function layer.
+- [ ] The modifier-adaptive backspace behaviours behave as their names imply.
 - [ ] Four Reserved Layer slots exist and the editor can create a layer in any of them.
 - [x] The Reserved Layer slots are still declared as reserved layers — not deleted, not converted into
       empty ordinary layers.
@@ -32,9 +32,20 @@ reaches the layers that were previously defined only in a file that never built.
       unlocked and is refused before unlocking.
 - [ ] Both halves, flashed together, type correctly on every layer.
 
-**Deferred:** three criteria remain unticked because they need a flashed board with the editor
-attached, and no build can settle them.
+**Deferred:** five criteria remain unticked. Each is a statement about what happens when a key is
+pressed or the editor is attached, and no build can settle one of those; the mechanism each rests on
+is recorded below, and on-device confirmation is the owner's (spec S4/S5).
 
+- *Holding the number and navigation layers together reaches the function layer.* The mechanism is
+  in the built devicetree: `conditional_layers` declares `if-layers <2 3>` / `then-layer <4>`, i.e.
+  the navigation and number layers held together activate layer 4, which is `FUNC`. Whether a hand
+  pressing both thumb keys reaches it is the physical typing test.
+- *The modifier-adaptive backspace behaviours behave as their names imply.* Both morphs survive into
+  the generated devicetree: `bspc_del` binds `&kp BACKSPACE` / `&kp DELETE` under
+  `MOD_LSFT|MOD_RSFT`, and `super_bspc` binds `&kp BACKSPACE` / `&kp LG(BACKSPACE)` under the same
+  mods, with `LG` encoding `MOD_LGUI` — the Decision D1 value. Each is bound on the NAV layer and
+  reachable from BASE through `&lt 2`, so the behaviour is wired; that the keystroke it sends does
+  what its name claims is a typing test against a real host.
 - *Four Reserved Layer slots, editor can create a layer in any of them.* The ticket-controlled half is
   substantiated mechanically: four `status = "reserved"` nodes survive into the built devicetree, and
   the Central artifact's generated config has `CONFIG_ZMK_STUDIO=y` and

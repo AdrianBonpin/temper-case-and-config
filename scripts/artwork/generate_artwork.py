@@ -3,10 +3,12 @@
 
 An Artwork is a set of one-bit images. The masters are committed as one-bit
 128x32 PNGs under `boards/shields/temper/art/`, one file per frame, plus a small
-JSON file declaring each piece's frame delay. This script turns each frame into
-the graphics library's I1 image layout — an eight-byte two-entry BGRA palette
-followed by row-major, most-significant-bit-first pixels, sixteen bytes to a
-128-pixel row — and writes one C file per Artwork.
+JSON file declaring each piece's frame delay. This script clears the Peripheral
+half's reserved bottom-right corner out of every frame — the masters may be drawn
+straight through it, the emitted data may not — turns each frame into the graphics
+library's I1 image layout (an eight-byte two-entry BGRA palette followed by
+row-major, most-significant-bit-first pixels, sixteen bytes to a 128-pixel row),
+and writes one C file per Artwork.
 
 The point of the script is the check at the end of it, not the writing. After
 emitting, it re-reads the C it just wrote, decodes the bytes the way the panel's
@@ -159,48 +161,84 @@ def load_frames(art_dir: Path, pieces: dict, panel: dict) -> dict[str, list[Imag
     return loaded
 
 
-def pack_i1(frame: Image.Image, panel: dict) -> bytes:
-    """Pack one frame as LVGL I1: palette, then MSB-first rows at the stride."""
-    width, height = panel["width"], panel["height"]
-    stride = panel["stride"]
-    packed = bytearray(panel["palette"])
-    for y in range(height):
-        row = bytearray(stride)
-        for x in range(width):
-            if frame.getpixel((x, y)):
-                row[x // 8] |= 0x80 >> (x % 8)
-        packed.extend(row)
-    return bytes(packed)
-
-
 def pixels_of(frame: Image.Image, panel: dict) -> bytes:
-    """One byte per pixel, 0 or 1 — the representation the manifest hashes."""
+    """One byte per pixel, 0 or 1, row-major — the one extraction every consumer reads.
+
+    Packing, the manifest's digest and the bounding box all want the same thing out of
+    a sprite, and none of them wants PIL. So each frame is walked exactly once, here,
+    and the three of them are derived from the result; PIL's `getpixel()` on a mode
+    "1" image is a Python-level call per pixel, and three walks of 4096 pixels per
+    frame is three times the cost of one for no gain in clarity.
+    """
     width, height = panel["width"], panel["height"]
     return bytes(1 if frame.getpixel((x, y)) else 0
                  for y in range(height) for x in range(width))
 
 
-def bbox_of(frames: list[Image.Image], panel: dict) -> tuple[int, int, int, int] | None:
+def pack_i1(pixels: bytes, panel: dict) -> bytes:
+    """Pack one frame's pixels as LVGL I1: palette, then MSB-first rows at the stride."""
+    width = panel["width"]
+    stride = panel["stride"]
+    packed = bytearray(panel["palette"])
+    for y in range(panel["height"]):
+        row = bytearray(stride)
+        for x in range(width):
+            if pixels[y * width + x]:
+                row[x // 8] |= 0x80 >> (x % 8)
+        packed.extend(row)
+    return bytes(packed)
+
+
+def bbox_of(pixels: list[bytes], panel: dict) -> tuple[int, int, int, int] | None:
     """The union of every frame's lit pixels, in panel coordinates."""
-    width, height = panel["width"], panel["height"]
+    width = panel["width"]
     xs, ys = [], []
-    for frame in frames:
-        for y in range(height):
-            for x in range(width):
-                if frame.getpixel((x, y)):
-                    xs.append(x)
-                    ys.append(y)
+    for frame_pixels in pixels:
+        for index, value in enumerate(frame_pixels):
+            if value:
+                xs.append(index % width)
+                ys.append(index // width)
     if not xs:
         return None
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def intrudes(bbox: tuple[int, int, int, int] | None, corner: dict) -> bool:
-    if bbox is None:
-        return False
-    x0, y0, x1, y1 = bbox
-    return not (x1 < corner["x"] or x0 >= corner["x"] + corner["width"] or
-                y1 < corner["y"] or y0 >= corner["y"] + corner["height"])
+def clear_reserved_corner(frame: Image.Image, corner: dict) -> int:
+    """Zero the reserved corner in one frame, and say how many lit pixels that removed.
+
+    The Peripheral half reserves the bottom-right corner for its own battery,
+    percentage and Charging Indicator (`display/layout.h`, `TEMPER_CORNER_*`), and the
+    criterion this serves is that the Artwork never overlaps it. The masters are
+    pictures of the whole panel and several of them are drawn straight through that
+    corner — the dog's body is — because drawing a picture to a panel-shaped canvas is
+    the only sane way to author one. What must not carry the overlap is the *emitted
+    data*, so the corner is cleared here, once, before anything is measured or packed:
+    the digests, the bounding box and the packed bits then all describe the same
+    pixels, and the data a build compiles has nothing in that region.
+
+    Clearing the frame rather than the packed bits is deliberate. It keeps one
+    definition of "the picture" for the whole script — there is no path where the
+    digest says one thing and the bits say another — and it means the manifest's
+    `pixels_sha256` for a piece is a digest of what is actually drawn.
+
+    The screen still paints an opaque box over the same region
+    (display/widgets/reserved_corner.c): the battery and the number need a background.
+    This is what makes the overlap *absent from the data*, not what makes the corner
+    visible.
+    """
+    box = (
+        corner["x"],
+        corner["y"],
+        corner["x"] + corner["width"],
+        corner["y"] + corner["height"],
+    )
+    # `tobytes()` on a mode "1" image is one byte per pixel, 0 or 255, which is the
+    # stable API for "how many pixels are set" — `getdata()` is deprecated in Pillow 12.
+    lit = sum(1 for value in frame.crop(box).tobytes() if value)
+    # An integer fill on a mode "1" image: 0 is the unlit pixel, which on this panel
+    # is what black means.
+    frame.paste(0, box)
+    return lit
 
 
 def byte_lines(data: bytes, indent: str = "    ") -> str:
@@ -294,7 +332,6 @@ def emit_source(name: str, frames: list[bytes], piece: dict, panel: dict) -> str
         "",
         "/* What this build draws: the selection object display/artwork.h declares. */",
         "const struct temper_artwork temper_artwork = {",
-        f'    .name = "{name}",',
         f"    .frames = temper_art_{name}_frames,",
         f"    .frame_count = {len(frames)},",
         f"    .frame_delay_ms = {piece['frame_delay_ms']},",
@@ -312,6 +349,13 @@ def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
 
     pieces_meta = load_metadata(art_dir)
     frames = load_frames(art_dir, pieces_meta, panel)
+
+    # The reserved corner is cleared out of every frame before anything is measured
+    # or packed, so the committed data carries nothing there. See
+    # clear_reserved_corner() for why this is a property of the data and not only of
+    # the screen that paints a box over the region.
+    cleared = {name: sum(clear_reserved_corner(frame, panel["corner"]) for frame in piece_frames)
+               for name, piece_frames in frames.items()}
 
     # The two numbers a piece's timing is carried in, checked here as well as in
     # the build-time verifier: the frame count has to fit the `uint8_t` in struct
@@ -345,23 +389,43 @@ def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
 
     for name in sorted(frames):
         piece_frames = frames[name]
-        packed = [pack_i1(frame, panel) for frame in piece_frames]
+        # One extraction per frame, and everything below reads it: the corner
+        # clearing has already happened, so the bits, the digest and the bounding
+        # box cannot describe different pictures.
+        piece_pixels = [pixels_of(frame, panel) for frame in piece_frames]
+        packed = [pack_i1(pixels, panel) for pixels in piece_pixels]
         for index, data in enumerate(packed):
             if len(data) != data_size:
                 raise GenerationError(f"{name}-{index}: packed {len(data)} bytes, "
                                       f"expected {data_size}")
-        bbox = bbox_of(piece_frames, panel)
+        bbox = bbox_of(piece_pixels, panel)
+        # The clearing is done; this proves it landed, exactly rather than by
+        # bounding box. A box can overlap the corner while every pixel inside it is
+        # empty, and this must not fail that case — the same check the build runs
+        # (check_generated.lit_in_corner), so the two cannot disagree about what
+        # "overlaps the corner" means.
+        intruding = next((found for found in
+                          (check_generated.lit_in_corner(pixels, panel["width"], panel["corner"])
+                           for pixels in piece_pixels)
+                          if found is not None), None)
+        if intruding is not None:
+            raise GenerationError(
+                f"{name}: the emitted data still has a lit pixel at {intruding} inside "
+                f"the reserved corner {panel['corner']}; the clearing box and the corner "
+                f"geometry disagree")
         entry = {
             "frame_count": len(piece_frames),
             "frame_delay_ms": pieces_meta[name]["frame_delay_ms"],
-            "source_bbox": list(bbox) if bbox else None,
-            "intrudes_reserved_corner": intrudes(bbox, panel["corner"]),
+            "lit_bbox": list(bbox) if bbox else None,
+            # A statement of what the check above verified, not a computation: the
+            # corner is empty in every frame or this generator failed.
+            "intrudes_reserved_corner": False,
             "frames": [
                 {
                     "master": f"{name}-{index}.png",
-                    "pixels_sha256": check_generated.pixel_digest(pixels_of(frame, panel)),
+                    "pixels_sha256": check_generated.pixel_digest(pixels),
                 }
-                for index, frame in enumerate(piece_frames)
+                for index, pixels in enumerate(piece_pixels)
             ],
         }
         manifest["pieces"][name] = entry
@@ -394,17 +458,20 @@ def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
     height = panel["height"]
     print(f"artwork: panel {width}x{height}, stride {panel['stride']}, "
           f"{data_size} bytes per frame "
-          f"({len(panel['palette'])} palette + {panel['stride'] * height} pixels)")
+          f"({len(panel['palette'])} palette + {panel['stride'] * height} pixels), "
+          f"reserved corner {panel['corner']} cleared in every frame")
     for name in sorted(manifest["pieces"]):
         entry = manifest["pieces"][name]
         timing = (f"{entry['frame_delay_ms']} ms per frame"
                   if entry["frame_delay_ms"] else "static")
         corner = ("intrudes" if entry["intrudes_reserved_corner"] else "clear of")
         print(f"artwork: {name}: {entry['frame_count']} frame(s), {timing}, "
-              f"bbox {entry['source_bbox']}, {corner} the reserved corner, "
+              f"lit bbox {entry['lit_bbox']}, {corner} the reserved corner "
+              f"({cleared[name]} lit pixel(s) cleared from it), "
               f"{entry['frame_count'] * data_size} bytes of image data")
     print(f"artwork: {len(manifest['pieces'])} Artwork(s) emitted to "
-          f"{out_dir.relative_to(REPO_ROOT)}; every frame decodes back to its source sprite")
+          f"{out_dir.relative_to(REPO_ROOT)}; every frame decodes back to the sprite it "
+          f"came from, with the reserved corner cleared")
     return 0
 
 

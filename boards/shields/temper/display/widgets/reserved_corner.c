@@ -4,7 +4,9 @@
  * The reserved corner Widget: the Peripheral half's battery icon with its
  * Segmented Fill, the percentage beside it, and the Charging Indicator to the
  * right of the number — all inside the bottom-right corner that the Artwork
- * must not occupy.
+ * does not occupy: the emitted image data has that rectangle cleared out of it
+ * (scripts/artwork/generate_artwork.py), and this Widget draws the corner's own
+ * content on an opaque box over it.
  *
  * This is the Peripheral half's counterpart to the Central half's battery level
  * Widget (display/widgets/battery_level.c), and it is a separate Widget rather
@@ -37,11 +39,9 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
-#include <zmk/battery.h>
 #include <zmk/display.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
-#include <zmk/usb.h>
 
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
 #include <zmk/events/usb_conn_state_changed.h>
@@ -49,6 +49,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include "../icons.h"
 #include "../layout.h"
+#include "../mono_objects.h"
 #include "reserved_corner.h"
 
 /* Widgets register themselves here so one event updates every instance. */
@@ -62,50 +63,8 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 #define CORNER_LOCAL_X(panel_x) ((int32_t)((panel_x) - TEMPER_CORNER_X))
 #define CORNER_LOCAL_Y(panel_y) ((int32_t)((panel_y) - TEMPER_CORNER_Y))
 
-struct reserved_corner_state {
-    /* zmk_battery_state_of_charge(): 0..100, with no "unknown" value. */
-    uint8_t percent;
-    /* zmk_usb_is_powered(): USB is attached and configured. */
-    bool usb_powered;
-};
-
 /* The percentage string is at most "100" plus a terminator. */
 #define PERCENT_TEXT_SIZE 8
-
-/*
- * A filled rectangle of the panel's lit colour, positioned in the parent's
- * coordinates. Used for the nub and the Segmented Fill's segments.
- *
- * Every style property that matters is set rather than inherited: this build has
- * no theme at all (CONFIG_LV_USE_THEME_* are n, because ZMK_DISPLAY implies
- * LV_CONF_MINIMAL and only the built-in status screen implies the mono theme),
- * so an object left alone is transparent with no border — and a label left alone
- * draws in the style default colour, which on a one-bit panel is an unlit pixel.
- */
-static lv_obj_t *create_filled_rect(lv_obj_t *parent, int32_t x, int32_t y, int32_t width,
-                                    int32_t height) {
-    lv_obj_t *obj = lv_obj_create(parent);
-
-    lv_obj_set_pos(obj, x, y);
-    lv_obj_set_size(obj, width, height);
-    lv_obj_set_style_radius(obj, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(obj, 0, LV_PART_MAIN);
-    lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(obj, lv_color_white(), LV_PART_MAIN);
-
-    return obj;
-}
-
-static lv_obj_t *create_label(lv_obj_t *parent, const lv_font_t *font, int32_t x, int32_t y) {
-    lv_obj_t *label = lv_label_create(parent);
-
-    lv_obj_set_pos(label, x, y);
-    lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
-    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
-
-    return label;
-}
 
 static void set_percent(struct temper_widget_reserved_corner *widget, uint8_t percent) {
     char text[PERCENT_TEXT_SIZE];
@@ -130,66 +89,30 @@ static void set_percent(struct temper_widget_reserved_corner *widget, uint8_t pe
     lv_label_set_text(widget->percent, text);
 }
 
-static void set_segmented_fill(struct temper_widget_reserved_corner *widget, uint8_t percent) {
-    /*
-     * One lit segment per third, rounded — the same rounding as hud3.py's
-     * `int(round(segs * pct / 100.0))` and as the central icon's. 87 % lights 3
-     * of 3, 66 % lights 2, and 0 % lights none so the icon reads as empty rather
-     * than as a solid bar.
-     *
-     * The segments are never resized or moved; an unlit one is hidden, which is
-     * what keeps the fixed 1 px gaps that make this a Segmented Fill rather than
-     * a bar.
-     */
-    uint32_t lit = ((uint32_t)percent * TEMPER_CORNER_SEGMENT_COUNT + 50u) / 100u;
-
-    for (uint32_t i = 0; i < TEMPER_CORNER_SEGMENT_COUNT; i++) {
-        if (i < lit) {
-            lv_obj_remove_flag(widget->segments[i], LV_OBJ_FLAG_HIDDEN);
-        } else {
-            lv_obj_add_flag(widget->segments[i], LV_OBJ_FLAG_HIDDEN);
-        }
-    }
-}
-
-static void set_charging_indicator(struct temper_widget_reserved_corner *widget,
-                                   bool usb_powered) {
-    if (usb_powered) {
-        lv_obj_remove_flag(widget->charging_indicator, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_add_flag(widget->charging_indicator, LV_OBJ_FLAG_HIDDEN);
-    }
-}
-
 static void set_reserved_corner(struct temper_widget_reserved_corner *widget,
-                                struct reserved_corner_state state) {
+                                struct temper_battery_state state) {
     set_percent(widget, state.percent);
-    set_segmented_fill(widget, state.percent);
-    set_charging_indicator(widget, state.usb_powered);
+    /* Three blocks rather than the Central icon's four: this icon is two thirds
+     * the width, and hud3.py's own `batt(... segs=3)` settles it. */
+    temper_mono_set_segmented_fill(widget->segments, TEMPER_CORNER_SEGMENT_COUNT, state.percent);
+    temper_mono_set_shown(widget->charging_indicator, state.usb_powered);
 }
 
-static void reserved_corner_update_cb(struct reserved_corner_state state) {
+static void reserved_corner_update_cb(struct temper_battery_state state) {
     struct temper_widget_reserved_corner *widget;
 
     SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_reserved_corner(widget, state); }
 }
 
-static struct reserved_corner_state reserved_corner_get_state(const zmk_event_t *eh) {
+static struct temper_battery_state reserved_corner_get_state(const zmk_event_t *eh) {
     /* Called with eh == NULL for the first paint, hence the getters rather than
      * the event's payload. */
     ARG_UNUSED(eh);
 
-    return (struct reserved_corner_state){
-        .percent = zmk_battery_state_of_charge(),
-#if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-        .usb_powered = zmk_usb_is_powered(),
-#else
-        .usb_powered = false,
-#endif
-    };
+    return temper_battery_state_now();
 }
 
-ZMK_DISPLAY_WIDGET_LISTENER(widget_reserved_corner, struct reserved_corner_state,
+ZMK_DISPLAY_WIDGET_LISTENER(widget_reserved_corner, struct temper_battery_state,
                             reserved_corner_update_cb, reserved_corner_get_state)
 
 /* The percentage and the fill follow the measurement. */
@@ -201,16 +124,20 @@ ZMK_SUBSCRIPTION(widget_reserved_corner, zmk_battery_state_changed);
 ZMK_SUBSCRIPTION(widget_reserved_corner, zmk_usb_conn_state_changed);
 #endif
 
-int temper_widget_reserved_corner_init(struct temper_widget_reserved_corner *widget,
-                                       lv_obj_t *parent) {
+int temper_widget_reserved_corner_create(struct temper_widget_reserved_corner *widget,
+                                         lv_obj_t *parent) {
     /*
-     * The box. Opaque black, exactly the reserved corner, and drawn after the
-     * Artwork — this is the clear. It is also the parent of everything else, so
-     * the corner's objects are clipped to it and cannot reach the picture.
+     * The box. Opaque black, exactly the reserved corner, and the parent of
+     * everything else — so the corner's objects are clipped to it and cannot
+     * reach the rest of the panel.
      *
-     * A screen's default background is transparent and an Artwork fills the
-     * panel, so under the picture this box is the only opaque thing the corner
-     * has; without it the art would show between the battery and the number.
+     * It is the background, not the clear: the Artwork data this build compiles
+     * already has this rectangle empty (scripts/artwork/generate_artwork.py,
+     * check_generated.py at build time). The box is still needed, because a
+     * screen's default background is transparent and the corner's own objects —
+     * a 1 px battery outline, its segments, a label, an image — are all either
+     * transparent or drawn only where they have ink; without an opaque box under
+     * them the panel's previous contents would show through between them.
      */
     widget->box = lv_obj_create(parent);
     lv_obj_set_pos(widget->box, TEMPER_CORNER_X, TEMPER_CORNER_Y);
@@ -224,28 +151,23 @@ int temper_widget_reserved_corner_init(struct temper_widget_reserved_corner *wid
 
     /* The icon: a 1 px outline inside the object's own bounds, so a 15x9 object
      * at (2,1) in the box puts the stroke on the mockup's pixels. */
-    widget->outline = lv_obj_create(widget->box);
-    lv_obj_set_pos(widget->outline, CORNER_LOCAL_X(TEMPER_CORNER_BATTERY_X),
-                   CORNER_LOCAL_Y(TEMPER_CORNER_BATTERY_Y));
-    lv_obj_set_size(widget->outline, TEMPER_CORNER_BATTERY_WIDTH,
-                    TEMPER_CORNER_BATTERY_HEIGHT);
-    lv_obj_set_style_radius(widget->outline, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_all(widget->outline, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(widget->outline, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_style_border_width(widget->outline, 1, LV_PART_MAIN);
-    lv_obj_set_style_border_color(widget->outline, lv_color_white(), LV_PART_MAIN);
+    widget->outline = temper_mono_outline(widget->box, CORNER_LOCAL_X(TEMPER_CORNER_BATTERY_X),
+                                          CORNER_LOCAL_Y(TEMPER_CORNER_BATTERY_Y),
+                                          TEMPER_CORNER_BATTERY_WIDTH,
+                                          TEMPER_CORNER_BATTERY_HEIGHT);
 
     /* The nub, on the outline's right: a sibling of the outline inside the box,
      * so it sits outside the outline's bounds rather than being clipped by them. */
-    widget->nub = create_filled_rect(widget->box, CORNER_LOCAL_X(TEMPER_CORNER_BATTERY_NUB_X),
-                                     CORNER_LOCAL_Y(TEMPER_CORNER_BATTERY_NUB_Y),
-                                     TEMPER_CORNER_BATTERY_NUB_WIDTH,
-                                     TEMPER_CORNER_BATTERY_NUB_HEIGHT);
+    widget->nub = temper_mono_filled_rect(widget->box,
+                                          CORNER_LOCAL_X(TEMPER_CORNER_BATTERY_NUB_X),
+                                          CORNER_LOCAL_Y(TEMPER_CORNER_BATTERY_NUB_Y),
+                                          TEMPER_CORNER_BATTERY_NUB_WIDTH,
+                                          TEMPER_CORNER_BATTERY_NUB_HEIGHT);
 
     /* The Segmented Fill's blocks, all created up front and hidden or shown as
      * the level changes. */
     for (uint32_t i = 0; i < TEMPER_CORNER_SEGMENT_COUNT; i++) {
-        widget->segments[i] = create_filled_rect(
+        widget->segments[i] = temper_mono_filled_rect(
             widget->box,
             CORNER_LOCAL_X(TEMPER_CORNER_SEGMENT_X + (int32_t)i * TEMPER_CORNER_SEGMENT_STEP),
             CORNER_LOCAL_Y(TEMPER_CORNER_SEGMENT_Y), TEMPER_CORNER_SEGMENT_WIDTH,
@@ -256,9 +178,9 @@ int temper_widget_reserved_corner_init(struct temper_widget_reserved_corner *wid
     /* The number. The label's box is one line of Montserrat 8 (10 px), and the
      * digits' ink lands 3 px into it — the same 3 px the mockup's 8 px font had. */
     widget->percent =
-        create_label(widget->box, &lv_font_montserrat_8,
-                     CORNER_LOCAL_X(TEMPER_CORNER_PERCENT_X),
-                     CORNER_LOCAL_Y(TEMPER_CORNER_PERCENT_Y));
+        temper_mono_label(widget->box, &lv_font_montserrat_8,
+                          CORNER_LOCAL_X(TEMPER_CORNER_PERCENT_X),
+                          CORNER_LOCAL_Y(TEMPER_CORNER_PERCENT_Y));
 
     /* The bolt: the Central half's own 5x8 Charging Indicator descriptor. */
     widget->charging_indicator = lv_image_create(widget->box);
@@ -272,7 +194,9 @@ int temper_widget_reserved_corner_init(struct temper_widget_reserved_corner *wid
 
     sys_slist_append(&widgets, &widget->node);
 
-    /* Paints the state as it is now, before any event arrives. */
+    /* Paints the state as it is now, before any event arrives.
+     * `widget_reserved_corner_init` is generated by ZMK_DISPLAY_WIDGET_LISTENER: it
+     * re-runs the listener, it does not create anything. */
     widget_reserved_corner_init();
 
     return 0;

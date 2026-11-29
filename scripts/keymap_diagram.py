@@ -341,13 +341,6 @@ def generate(args: argparse.Namespace) -> int:
     return 0
 
 
-def check(args: argparse.Namespace) -> int:
-    """Plan-only mode: prove the sources are renderable without writing anything."""
-    plan = make_plan(Path(args.keymap), Path(args.dts))
-    report(plan, Path("<not written>"))
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -368,13 +361,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     gen.add_argument("--out", required=True, help="SVG to write")
     gen.set_defaults(func=generate)
-
-    chk = sub.add_parser(
-        "check", help="verify the sources are renderable, write nothing"
-    )
-    chk.add_argument("--keymap", required=True)
-    chk.add_argument("--dts", required=True)
-    chk.set_defaults(func=check)
 
     args = parser.parse_args(argv)
     try:

@@ -18,8 +18,13 @@ For every Artwork named in `boards/shields/temper/art/manifest.json`:
 * every frame's data begins with the two-entry BGRA palette the format
   requires, and carries no stray bits beyond the last pixel of a row;
 * the pixels, decoded the way the panel's flush path decodes them (row-major,
-  most significant bit first), hash to the digest the generator recorded from
-  the source sprite.
+  most significant bit first), hash to the digest the generator recorded;
+* no pixel inside the reserved corner is lit, and the manifest records the piece
+  as clear of it. That corner belongs to the Peripheral half's own battery,
+  percentage and Charging Indicator (`display/layout.h`), and the Artwork is not
+  allowed to use it; the generator clears it out of every frame before packing,
+  and this is the check that a committed or hand-edited file cannot put the
+  overlap back.
 
 So a byte changed in the committed data — a wrong stride, a shifted row, a
 flipped pixel, a truncated array — is a build failure rather than a corrupted
@@ -112,6 +117,20 @@ def pixel_digest(pixels: bytes) -> str:
     return hashlib.sha256(pixels).hexdigest()
 
 
+def lit_in_corner(pixels: bytes, width: int, corner: dict) -> tuple[int, int] | None:
+    """The first lit pixel inside the reserved corner, in panel coordinates.
+
+    `pixels` is one byte per pixel, row-major — the same representation the digest
+    is taken over, so this reads the picture the panel would draw rather than the
+    bits of an encoded row.
+    """
+    for y in range(corner["y"], corner["y"] + corner["height"]):
+        for x in range(corner["x"], corner["x"] + corner["width"]):
+            if pixels[y * width + x]:
+                return x, y
+    return None
+
+
 def _fields(body: str) -> dict[str, str]:
     return {name: value.strip() for name, value in _FIELD_RE.findall(body)}
 
@@ -165,6 +184,7 @@ def verify_piece(
     source: str,
     piece: dict,
     panel: dict,
+    corner: dict,
     data_size: int,
     workdir: Path,
 ) -> None:
@@ -260,6 +280,16 @@ def verify_piece(
                                 f"{fields.get('data', 'nothing')}, expected {data_symbol}")
 
         decoded = decode_pixels(pixels, width, height, stride)
+
+        # The reserved corner belongs to the Peripheral half's own status strip.
+        # The generator clears it out of every frame, so a lit pixel here means the
+        # committed data is not what the generator produced — the overlap the
+        # "Artwork never overlaps the reserved corner" criterion forbids.
+        intruding = lit_in_corner(decoded, width, corner)
+        if intruding is not None:
+            problems.add(where, f"frame {index}: pixel {intruding} is lit inside the reserved "
+                                f"corner {corner}; the Artwork must not use that region")
+
         got = pixel_digest(decoded)
         want = frame["pixels_sha256"]
         if got != want:
@@ -280,13 +310,16 @@ def verify_piece(
         if items != wanted:
             problems.add(where, f"{array_symbol} lists {items}, expected {wanted}")
 
+    if piece.get("intrudes_reserved_corner") is not False:
+        problems.add(where, f"intrudes_reserved_corner is "
+                            f"{piece.get('intrudes_reserved_corner')!r}, expected False: the "
+                            f"generator clears the corner before packing")
+
     match = _SELECTED_RE.search(source)
     if not match:
         problems.add(where, "does not define the selected `temper_artwork`")
     else:
         fields = _fields(match.group(1))
-        if fields.get("name", "").strip().strip('"') != name:
-            problems.add(where, f"temper_artwork.name is {fields.get('name')}, expected \"{name}\"")
         if fields.get("frames", "").strip() != array_symbol:
             problems.add(where, f"temper_artwork.frames is {fields.get('frames')}, "
                                 f"expected {array_symbol}")
@@ -325,6 +358,7 @@ def verify(manifest_path: Path = ART_DIR / "manifest.json",
     try:
         panel = manifest["panel"]
         palette = bytes(panel["palette"])
+        corner = manifest["reserved_corner"]
         data_size = int(manifest["data_size"])
         pieces = manifest["pieces"]
     except (KeyError, TypeError, ValueError) as exc:
@@ -353,7 +387,8 @@ def verify(manifest_path: Path = ART_DIR / "manifest.json",
         path = workdir / f"{name}.c"
         if not path.is_file():
             continue
-        verify_piece(problems, name, path.read_text(), pieces[name], panel, data_size, workdir)
+        verify_piece(problems, name, path.read_text(), pieces[name], panel, corner, data_size,
+                     workdir)
 
     return problems
 

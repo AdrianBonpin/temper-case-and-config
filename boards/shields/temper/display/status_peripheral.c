@@ -17,11 +17,13 @@
  *
  * Composition, in drawing order: the screen's background, then one image object
  * carrying the chosen Artwork, then the reserved corner over it. The picture is
- * not clipped to the area the corner leaves: it is drawn whole and the corner
- * clears itself on top, which is exactly what the mockup does (hud3.py's R4()
- * copies the Artwork and then fills the corner black) and what keeps the Artwork
- * set independent of this geometry — a piece may run through the corner, and the
- * dog does.
+ * not clipped to the area the corner leaves, and it does not have to be: the
+ * Artwork data this build compiles has the corner cleared out of it already
+ * (scripts/artwork/generate_artwork.py zeroes the region layout.h declares, in
+ * every frame, before packing), so the drawing order is a matter of the corner
+ * having a background rather than of covering a picture. That is what keeps the
+ * Artwork set independent of the corner geometry — a master may be drawn straight
+ * through the corner, and the dog's is — while what is emitted never uses it.
  *
  * One object, with the piece's frame table as its source, is the cheapest way to
  * carry an Artwork: the frames live in flash as image descriptors and the only
@@ -249,7 +251,7 @@ lv_obj_t *zmk_display_status_screen(void) {
      * The reserved corner, added last so it is drawn over the Artwork: the box
      * clears the corner, and the battery, number and bolt sit inside the box.
      */
-    temper_widget_reserved_corner_init(&reserved_corner_widget, screen);
+    temper_widget_reserved_corner_create(&reserved_corner_widget, screen);
 
     return screen;
 }

@@ -17,10 +17,13 @@ struct temper_widget_reserved_corner {
 
     /*
      * The corner's box: an opaque rectangle of exactly the reserved area, and
-     * the parent of everything below. It is what clears the corner of Artwork —
-     * it is drawn after the picture and covers it — and because the graphics
-     * library clips a child to its parent's bounds, it is also the guarantee
-     * that nothing here spills back onto the Artwork.
+     * the parent of everything below. It is the background the battery, the
+     * number and the bolt are drawn on — without it the screen's own background
+     * would be all there is under them — and because the graphics library clips
+     * a child to its parent's bounds, it is also the guarantee that nothing here
+     * spills onto the rest of the panel. The Artwork data this build carries has
+     * this rectangle cleared out of it (see layout.h), so the box is not what
+     * hides a picture; it is what the corner's own objects are drawn on.
      */
     lv_obj_t *box;
 
@@ -46,7 +49,9 @@ struct temper_widget_reserved_corner {
  * positioned in its coordinates from layout.h and the rest inside the box.
  *
  * This must be called after the Artwork has been added to the same parent: the
- * box clears the corner by being drawn over the picture.
+ * box is drawn over the picture. `_create`, not `_init`, because
+ * ZMK_DISPLAY_WIDGET_LISTENER generates a `widget_reserved_corner_init()` whose
+ * job is to repaint from the current state.
  */
-int temper_widget_reserved_corner_init(struct temper_widget_reserved_corner *widget,
-                                       lv_obj_t *parent);
+int temper_widget_reserved_corner_create(struct temper_widget_reserved_corner *widget,
+                                         lv_obj_t *parent);
