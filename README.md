@@ -41,8 +41,11 @@ One project is fetched and pinned by this repository; everything else arrives th
 | [`danielsvane/zmk`](https://github.com/danielsvane/zmk), branch `customkeyboards` | commit `504adc5b46bec5c2387ebd6277e3b6c26ea11890` | The firmware base: ZMK with combos and runtime behaviour editing, on Zephyr `v4.1.0+zmk-fixes` and LVGL 9.3 |
 
 That fork's own manifest is imported and supplies `zephyr`, `lvgl`, `hal_stm32` and
-`zmk-studio-messages`; this repository deliberately declares no entry for any of them, because a
-second declaration of the same project fails the manifest.
+`zmk-studio-messages`; this repository declares none of them itself. One of the four is pinned by
+the fork to a branch rather than a commit — `zmk-studio-messages` on `customkeyboards` — so it is
+frozen only by what that branch points at today. This repository can pin it by naming it in
+`config/west.yml`, because a project named in the importing manifest overrides the imported one;
+[`AGENTS.md`](AGENTS.md) has the entry, and the gap is tracked for the review gate.
 
 The **display stack is not a dependency**: it lives in
 [`boards/shields/temper/display/`](boards/shields/temper/display). The two display modules this
@@ -71,7 +74,9 @@ every time.
 - **Previous release:** tag [`v1.0.0`](https://github.com/AdrianBonpin/temper-case-and-config/releases/tag/v1.0.0)
   carries the same three images built on the older firmware base, named
   `LEFT.Temper.Wireless.NNv2.uf2`, `RIGHT.Temper.Wireless.NNv2.uf2` and
-  `RESET.Temper.Wireless.NNv2.uf2`. That tag is immutable and stays available.
+  `RESET.Temper.Wireless.NNv2.uf2`. That release is published and still downloadable. It is not
+  protected against its assets being replaced — GitHub reports immutability as off for this
+  repository — so if rolling back matters to you, keep your own copy of the three files.
 
 ### The procedure
 
