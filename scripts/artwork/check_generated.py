@@ -27,6 +27,16 @@ picture on the panel. What it cannot see is whether the *source* sprite is the
 picture the owner wanted: that is the generator's round trip and, in the end,
 the on-device inspection (spec S4).
 
+It also checks the two numbers an animation is built from, because since ticket
+08 a piece with more than one frame is drawn by a frame sequence whose *duration*
+is `frame_count * frame_delay_ms` (display/status_peripheral.c): a multi-frame
+piece declaring a delay of 0 would hand the graphics library a zero-length
+animation, which it resolves by clamping to the last frame forever and
+re-completing it on every tick — a still picture and a wasted wake-up per tick
+instead of the animation the piece declares. The frame count is bounded by the
+`uint8_t` that carries it in `struct temper_artwork`, and the delay by its
+`uint16_t`.
+
 Run by hand with:
     python3 scripts/artwork/check_generated.py
     scripts/artwork.sh --check      (same thing, from the repository root)
@@ -52,6 +62,11 @@ OUT_DIR = REPO_ROOT / "boards/shields/temper/display/art"
 # this check silently agreeing with stale data.
 IMAGE_HEADER_MAGIC = 0x19
 COLOR_FORMAT_I1 = 0x07
+
+# The widths of the two fields of struct temper_artwork that carry an Artwork's
+# timing (display/artwork.h, where BUILD_ASSERTs pin the two numbers above).
+UINT8_MAX = 0xFF
+UINT16_MAX = 0xFFFF
 
 # The palette every frame begins with: index 0 opaque black (the unlit pixel),
 # index 1 opaque white (the lit one), as lv_color32_t in B, G, R, A order.
@@ -107,6 +122,41 @@ def _number(value: str) -> int | None:
         return int(value, 0)
     except ValueError:
         return None
+
+
+def verify_timing(problems: Problem, name: str, piece: dict) -> None:
+    """Check the two numbers the Status Screen builds an animation out of.
+
+    `frame_count` is carried in a `uint8_t` and `frame_delay_ms` in a `uint16_t`
+    (`display/artwork.h`), and `frame_count * frame_delay_ms` is the duration the
+    Peripheral screen hands the graphics library for a multi-frame piece. A piece
+    that broke either rule would draw something wrong in a way no per-pixel check
+    can see — a still panel where a film should be — so the numbers are checked
+    here, at the point every commit passes through.
+    """
+    where = f"{name}.c"
+    if not isinstance(piece, dict):
+        problems.add(where, "the manifest's entry is not an object")
+        return
+
+    count = piece.get("frame_count")
+    delay = piece.get("frame_delay_ms")
+    if isinstance(count, bool) or not isinstance(count, int):
+        problems.add(where, f"frame_count is {count!r}, expected an integer")
+        return
+    if isinstance(delay, bool) or not isinstance(delay, int):
+        problems.add(where, f"frame_delay_ms is {delay!r}, expected an integer")
+        return
+    if not 1 <= count <= UINT8_MAX:
+        problems.add(where, f"frame_count is {count}, expected 1..{UINT8_MAX} "
+                            f"(struct temper_artwork carries it in a uint8_t)")
+    if not 0 <= delay <= UINT16_MAX:
+        problems.add(where, f"frame_delay_ms is {delay}, expected 0..{UINT16_MAX} "
+                            f"(struct temper_artwork carries it in a uint16_t)")
+    if count > 1 and delay == 0:
+        problems.add(where, f"frame_count is {count} but frame_delay_ms is 0: an animated "
+                            f"piece has to declare a delay, and a zero-length animation "
+                            f"is drawn as its last frame forever")
 
 
 def verify_piece(
@@ -295,6 +345,9 @@ def verify(manifest_path: Path = ART_DIR / "manifest.json",
     for name in stray:
         problems.add(f"{name}.c", "present but not described by the manifest "
                                   "(regenerate the Artwork data)")
+
+    for name in sorted(pieces):
+        verify_timing(problems, name, pieces[name])
 
     for name in sorted(pieces):
         path = workdir / f"{name}.c"

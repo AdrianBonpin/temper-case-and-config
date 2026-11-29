@@ -34,11 +34,48 @@ changes — the build matrix names the piece (`-DTEMPER_ARTWORK=<name>`) and
 | Piece | Frames | Frame delay | Source |
 | --- | --- | --- | --- |
 | `dog` | 8 | 125 ms | Hand-drawn on the destination pixel grid (`.research/art/render.py` in the feature workspace). Breathing plus a blink run. |
+| `chocolate` | 4 | 180 ms | The owner's own chocolate-bar drawing, carried over from the previous keyboard and re-cut for this panel. The four frames differ along the wrapper's lower edge: the shimmer. |
+| `rose` | 8 | 150 ms | The owner's own rose drawing, carried over from the previous keyboard and re-cut for this panel. A slow sway, with the bloom anchored so only the stem and the leaf tips move. |
 | `night_sky` | 1 | — | The night-sky splash from the previous keyboard, 126x24, pasted at (1, 4) — the centre of a 128x32 panel — and committed here at the panel's size. Already pixel art, not redrawn. |
 
-Both are monochrome one-bit and carry no watermark or third-party mark. Frames
-0 of each are what ticket 07 ships; the full set is selectable, and the frame
-count and delay travel with the piece so nothing has to be declared twice.
+All four are monochrome one-bit — PNG bit depth 1, colour type 0 (greyscale),
+no ancillary chunks at all, so no text, no comment, no time stamp and no profile
+travels with the picture — and none of the committed frames carries a watermark
+or third-party mark: every lit pixel in all 21 frames belongs to the drawing, and
+there is no signature, attribution text or logo anywhere in them (the frames were
+read back as ASCII and as bitmaps to check, not assumed).
+
+Where each drawing comes from, because it is not the same for all four:
+
+* `dog` and `chocolate` are drawn directly on the 128x32 destination grid by
+  `.research/art/render.py` — no resampling, no antialiasing, no dithering — and
+  carried over from the previous keyboard's artwork set.
+* `rose` is converted from `.research/art/rose-source-bold.jpg`, a bold-pen ink
+drawing, by `.research/art/rose_convert.py`: binarise at ink threshold 140,
+  dilate to the downscale factor, area-average, then repair in sprite space. That
+  converter's own header records that the source carries a faint watermark in the
+  200-230 grey range, which the same threshold is what keeps out — so the
+  watermark is gone before a pixel reaches this directory, and the 1-bit masters
+  here are the ink only. The reduction is lossy by nature (a 1024 px drawing on a
+  128 px-wide panel); what is committed is the resulting one-bit art, which the
+  firmware data reproduces exactly.
+* `night_sky` is the previous keyboard's splash, already one-bit pixel art at
+  126x24; only its position on this panel was chosen here.
+
+Frame 0 of each is what ticket 07 shipped. Since ticket 08 the frame count and
+the delay travel with the piece and the Peripheral Status Screen animates a
+piece that has more than one frame at that piece's own rate
+(`../display/status_peripheral.c`, `create_artwork()`), so nothing has to be
+declared twice and a fifth piece needs no display-code change either.
+
+Two of these sequences repeat a frame: `dog` frames 6 and 7 are frame 0 again,
+and `rose` frames 3 and 4 repeat frames 1 and 0, while `rose` frame 7 repeats
+frame 5. `dog`'s repeats are how the drawing was authored — the hold is part of
+the loop's rhythm — and `rose`'s are inherent to sampling a periodic sway: the
+sway amplitudes per frame are 0, +42, +66, +42, 0, −42, −66, −42 source pixels,
+so the rest pose appears twice and each 42-pixel extreme twice. It is recorded
+here because the frame *count* is what the animation divides its duration by and
+a reader of the generated data will notice the duplicate digests.
 
 ## Why the corner matters here
 

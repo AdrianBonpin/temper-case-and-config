@@ -52,7 +52,17 @@ struct temper_artwork {
     const lv_image_dsc_t * const *frames;
     uint8_t frame_count;
 
-    /* How long each frame is held. 0 means the piece has nothing to animate. */
+    /*
+     * How long each frame is held. 0 means the piece has nothing to animate.
+     *
+     * A piece with more than one frame has to declare a non-zero delay: the
+     * Peripheral Status Screen turns this pair into one animation duration
+     * (`frame_count * frame_delay_ms`, display/status_peripheral.c) and a zero
+     * would hand the graphics library a zero-length animation, which it draws as
+     * the last frame forever. That is checked where the numbers are produced
+     * (scripts/artwork/generate_artwork.py) and where they are verified before a
+     * build (scripts/artwork/check_generated.py), not only where they are used.
+     */
     uint16_t frame_delay_ms;
 };
 
