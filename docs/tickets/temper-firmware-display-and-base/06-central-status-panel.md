@@ -28,5 +28,5 @@ All of it live as you use the keyboard.
 - [ ] The panel is legible at the real panel size, judged on hardware rather than on a scaled preview.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/8
-**Tracker state:** blocked
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress
