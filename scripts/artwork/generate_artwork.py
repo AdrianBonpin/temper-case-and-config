@@ -313,6 +313,20 @@ def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
     pieces_meta = load_metadata(art_dir)
     frames = load_frames(art_dir, pieces_meta, panel)
 
+    # The two numbers a piece's timing is carried in, checked here as well as in
+    # the build-time verifier: the frame count has to fit the `uint8_t` in struct
+    # temper_artwork, and a piece with more than one frame has to declare a delay,
+    # or the Status Screen would hand the graphics library a zero-length
+    # animation (see check_generated.verify_timing).
+    for name in sorted(frames):
+        count = len(frames[name])
+        if count > 0xFF:
+            raise GenerationError(f"{name}: {count} frames, but struct temper_artwork "
+                                  f"carries the count in a uint8_t (at most 255)")
+        if count > 1 and pieces_meta[name]["frame_delay_ms"] == 0:
+            raise GenerationError(f"{name}: {count} frames but frame_delay_ms is 0 in "
+                                  f"{METADATA}; an animated piece has to declare a delay")
+
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "generated_by": GENERATED_BY,

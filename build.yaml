@@ -11,9 +11,17 @@ include:
   # source edit: the shield's CMakeLists.txt turns -DTEMPER_ARTWORK=<name> into
   # the compile definitions that pick one committed data file, and fails the build
   # on a name it does not know. The valid names are the pieces in
-  # boards/shields/temper/display/art/; adding one needs no change here beyond
-  # naming it. Omitting the argument builds the default piece, `dog`, so a build
-  # with no argument still produces a working panel.
+  # boards/shields/temper/display/art/ — `dog`, `chocolate`, `rose` and
+  # `night_sky` — adding one needs no change here beyond naming it. Omitting the
+  # argument builds the default piece, `dog`, so a build with no argument still
+  # produces a working panel.
+  #
+  # One entry, not four: which piece ships is data, and the mechanism is this one
+  # argument. CI builds the default; the other three are selected the same way
+  # (`-DTEMPER_ARTWORK=chocolate`, `rose`, `night_sky`) and were each built for
+  # ticket 08. A second entry would add a firmware that differs only in a picture
+  # to every run of the matrix, so the choice stays where it is made: here, or in
+  # the build that wants a different piece.
   - board: nice_nano//zmk
     shield: temper_right
     artifact-name: "RIGHT Temper Wireless nice_nano"

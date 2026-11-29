@@ -18,6 +18,35 @@
     "width": 128
   },
   "pieces": {
+    "chocolate": {
+      "frame_count": 4,
+      "frame_delay_ms": 180,
+      "frames": [
+        {
+          "master": "chocolate-0.png",
+          "pixels_sha256": "aa72c528537c8b41a4393c6a6c0693ac040563159f39329dd713e54ec4b717e9"
+        },
+        {
+          "master": "chocolate-1.png",
+          "pixels_sha256": "bca2df0954a92f7575a3ba9574c8168e6823881333b9a90bf0d3a72b67114886"
+        },
+        {
+          "master": "chocolate-2.png",
+          "pixels_sha256": "2cc6702851647af61bbd7828c79dd3b1af7cd856b5b6a5b0fa6124a5f8a98d12"
+        },
+        {
+          "master": "chocolate-3.png",
+          "pixels_sha256": "d086f90b16ce31afc039ee9333b89ec9163b48c1525f6ca350715e0315166dcd"
+        }
+      ],
+      "intrudes_reserved_corner": true,
+      "source_bbox": [
+        20,
+        5,
+        103,
+        28
+      ]
+    },
     "dog": {
       "frame_count": 8,
       "frame_delay_ms": 125,
@@ -78,6 +107,51 @@
         5,
         124,
         26
+      ]
+    },
+    "rose": {
+      "frame_count": 8,
+      "frame_delay_ms": 150,
+      "frames": [
+        {
+          "master": "rose-0.png",
+          "pixels_sha256": "d8553569ddaaa3e4aee5ad1f732ed8b24fb031771633f73ee4abf477a996c717"
+        },
+        {
+          "master": "rose-1.png",
+          "pixels_sha256": "a3183cacb851f54aa84693dbe4a33f332971fd4ada6d9677084f69ab4b6eab8b"
+        },
+        {
+          "master": "rose-2.png",
+          "pixels_sha256": "1b1e66115e50db81790b4e8856bec7e224e013500f871fa80a5c2b3e647d733e"
+        },
+        {
+          "master": "rose-3.png",
+          "pixels_sha256": "a3183cacb851f54aa84693dbe4a33f332971fd4ada6d9677084f69ab4b6eab8b"
+        },
+        {
+          "master": "rose-4.png",
+          "pixels_sha256": "d8553569ddaaa3e4aee5ad1f732ed8b24fb031771633f73ee4abf477a996c717"
+        },
+        {
+          "master": "rose-5.png",
+          "pixels_sha256": "2fd16fc8deb8e58ea6c1e76e4351a511114a5a55f818a88a4eded9a80ef180b1"
+        },
+        {
+          "master": "rose-6.png",
+          "pixels_sha256": "a4929431b04c65fc4d7c86f8b46e1b3e3eef16570643c5f290e2c57c07e84fff"
+        },
+        {
+          "master": "rose-7.png",
+          "pixels_sha256": "2fd16fc8deb8e58ea6c1e76e4351a511114a5a55f818a88a4eded9a80ef180b1"
+        }
+      ],
+      "intrudes_reserved_corner": true,
+      "source_bbox": [
+        23,
+        1,
+        104,
+        30
       ]
     }
   },
