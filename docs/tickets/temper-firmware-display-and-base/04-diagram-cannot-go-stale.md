@@ -79,5 +79,5 @@ other file in the tree that mentions `key_physical_attrs` is `temper.dtsi` itsel
 not a geometry source, and out of scope here.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/6
-**Tracker state:** in_progress
+**Tracker state:** done
 **Status:** done
