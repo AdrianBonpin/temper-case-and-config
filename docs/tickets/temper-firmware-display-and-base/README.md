@@ -17,7 +17,8 @@
 | 06 Central status panel | 05 | Battery with Segmented Fill and percentage, Charging Indicator, connection mode and profile, layer name — live. |
 | 07 Peripheral artwork | 06 | The Peripheral half draws a chosen Artwork with its own battery in a reserved corner, with generation verified by decode. |
 | 08 All four artworks | 07 | Dog, chocolate bar, rose and night-sky splash selectable; animated pieces loop on their own timing. |
-| 09 Repository describes itself | 04, 08 | Docs and README describe the new base, board identifier, trigger policy, and the load-bearing Reserved Layer slots. |
+| 09 Repository describes itself | 04, 08, 10 | Docs and README describe the new base, board identifier, trigger policy, and the load-bearing Reserved Layer slots. |
+| 10 Shield configuration applies | — | The settings the shield records actually reach the firmware: sleep, Bluetooth limits, debounce and power behaviour are delivered instead of sitting in a file no build reads. |
 
 ## Notes
 
