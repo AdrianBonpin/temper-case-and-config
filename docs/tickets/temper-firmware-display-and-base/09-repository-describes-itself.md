@@ -29,5 +29,5 @@ and the dependency table matches what is actually fetched.
 - [ ] Nothing in the documentation contradicts the glossary's vocabulary.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/11
-**Tracker state:** blocked
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress
