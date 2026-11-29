@@ -1,24 +1,16 @@
 manifest:
   remotes:
-    - name: zmkfirmware
-      url-base: https://github.com/zmkfirmware
-      # Savior
-    - name: mctechnology17
-      url-base: https://github.com/mctechnology17
+    - name: danielsvane
+      url-base: https://github.com/danielsvane
   projects:
+    # ZMK fork with combos and runtime behaviour editing, on Zephyr 4.1 and
+    # LVGL 9.3. Pinned to a commit: the branch it lives on is unmaintained
+    # by CI, so a build must never follow it silently.
+    # Its own app/west.yml pulls zmk-studio-messages and Zephyr; this
+    # repository deliberately adds no entry for either.
     - name: zmk
-      remote: zmkfirmware
-      revision: v0.3.0
-      # zmk-nice-oled is tested against ZMK v0.3.0 (LVGL 8);
-      # ZMK main uses LVGL 9.3 which the module does not support yet.
+      remote: danielsvane
+      revision: 504adc5b46bec5c2387ebd6277e3b6c26ea11890
       import: app/west.yml
-      # OLED Adapter
-    - name: zmk-oled-adapter
-      remote: mctechnology17
-      revision: main
-      # nice_oled
-    - name: zmk-nice-oled
-      remote: mctechnology17
-      revision: main
   self:
     path: config

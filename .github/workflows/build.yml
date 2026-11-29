@@ -3,4 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 
 jobs:
   build:
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+    # Pinned to the same commit as config/west.yml: the reusable workflow's
+    # logic (snippet support, the hardware-model board check) must match the
+    # base the firmware is built from, not an older release.
+    uses: danielsvane/zmk/.github/workflows/build-user-config.yml@504adc5b46bec5c2387ebd6277e3b6c26ea11890
