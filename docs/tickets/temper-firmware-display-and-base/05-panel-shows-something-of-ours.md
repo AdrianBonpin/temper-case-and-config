@@ -28,5 +28,5 @@ after it composes more widgets into the same structure.
 - [ ] The build's memory report shows headroom remaining for further display work.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/7
-**Tracker state:** blocked
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress

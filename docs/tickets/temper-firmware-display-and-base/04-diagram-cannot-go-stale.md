@@ -24,5 +24,5 @@ matches it, with no second manual step.
 - [ ] Generation fails loudly rather than publishing a partial diagram.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/6
-**Tracker state:** blocked
-**Status:** ready
+**Tracker state:** in_progress
+**Status:** in_progress
