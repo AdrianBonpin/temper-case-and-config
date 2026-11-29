@@ -57,5 +57,5 @@ items above.
 from the shadowed file; `bspc_del` was adopted unchanged. Node names kept as-is.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/4
-**Tracker state:** in_progress
+**Tracker state:** done
 **Status:** done
