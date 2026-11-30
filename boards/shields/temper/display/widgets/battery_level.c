@@ -151,9 +151,10 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
      * depend on how wide the value is. */
     widget->charging_indicator = lv_image_create(parent);
     lv_image_set_src(widget->charging_indicator, &temper_mark_charge);
-    lv_obj_set_pos(widget->charging_indicator, TEMPER_FB_X(TEMPER_CHARGE_Y),
-                   TEMPER_FB_Y(TEMPER_CHARGE_X));
     lv_obj_set_size(widget->charging_indicator, TEMPER_CHARGE_HEIGHT, TEMPER_CHARGE_WIDTH);
+    lv_obj_set_pos(widget->charging_indicator,
+                   (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_CHARGE_Y, TEMPER_CHARGE_HEIGHT),
+                   (int32_t)TEMPER_FB_Y(TEMPER_CHARGE_X));
     lv_obj_add_flag(widget->charging_indicator, LV_OBJ_FLAG_HIDDEN);
 
     sys_slist_append(&widgets, &widget->node);
