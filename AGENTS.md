@@ -162,6 +162,15 @@ Verified on this tree, in a manifest-only scratch workspace shaped like CI's `we
 - `west update --narrow -o=--depth=1 zmk-studio-messages` fetches `d06625ce…` from GitHub and checks
   it out — the same fetch-by-revision path the `zephyr` entry takes.
 
+**68 resolved is not 56 fetched, and both numbers are right.** A CI run reports 56 projects in its
+West Update step, which reads like a contradiction of the 68 above and is not one. Twelve of the 68
+resolve into Zephyr's `babblesim` group, and Zephyr's own `west.yml` carries
+`group-filter: [-babblesim]`, so west does not fetch them unless they are asked for. Measured on the
+same CI-shaped workspace, in one run: `west manifest --resolve` = **68** projects, `west update` =
+**56** `=== updating` lines, and the twelve absent names are exactly `babblesim_base`, the ten
+`babblesim_ext_*` projects and `bsim`. So the resolve count describes the manifest and the fetch
+count describes the workspace; the build uses the second and neither is stale.
+
 The local build helper cannot confirm any of that: it builds against a workspace whose manifest is
 the fork's own `app/west.yml`, so `config/west.yml` is read by CI and by `west` on a fresh clone,
 not by a local build. A real CI run is what proves this file.
@@ -457,7 +466,7 @@ cannot compile the other's screen. That file then *checks* the result: it reads 
 registered on its own library and fails the configure step unless exactly one Status Screen is among
 them and that file really defines `zmk_display_status_screen()`. The failure this closes is the
 silent one — ZMK declares that symbol weak returning NULL, so an image with no strong definition
-links cleanly and ships a panel that never unlights — while the opposite mistake is already a
+links cleanly and ships a panel that never lights — while the opposite mistake is already a
 duplicate-definition link error.
 
 - **Central** (`temper_left`): a horizontal status strip — battery icon with its **Segmented
@@ -510,8 +519,12 @@ while the loop's own period stays exact because elapsed milliseconds accumulate.
 
 Never hand-edit `display/art/*.c` or `art/manifest.json`. They are generated, and the firmware
 build re-verifies the committed data against the manifest before compiling it — corrupted or
-hand-edited image data fails the build instead of reaching a panel. To add or change a piece: drop
-its one-bit PNG frames in `boards/shields/temper/art/`, declare it in `artwork.json`, then
+hand-edited image data fails the build instead of reaching a panel. That check also decodes each
+master PNG with the standard library and compares it with the digest the manifest recorded, and
+compares the manifest's corner and panel with `display/layout.h`, so editing a master or moving the
+reserved corner without regenerating fails the build rather than passing against the previous
+geometry. To add or change a piece: drop its one-bit PNG frames in `boards/shields/temper/art/`,
+declare it in `artwork.json`, then
 
 ```sh
 ./scripts/artwork.sh           # regenerate display/art/ and manifest.json, then verify

@@ -93,4 +93,7 @@ corner that moves takes the clearing with it. The generator then asserts the
 result: no lit pixel inside the corner, in any frame, and the manifest records each
 piece as `intrudes_reserved_corner: false`. `scripts/artwork/check_generated.py`
 re-proves both on the committed data at every firmware build, so a hand-edited
-file cannot put the overlap back.
+file cannot put the overlap back — and it reads the same `TEMPER_CORNER_*` defines
+and compares them with the corner the manifest recorded, so moving the corner
+without regenerating this data fails the build instead of passing against the old
+rectangle.

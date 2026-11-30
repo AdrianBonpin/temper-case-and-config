@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 # up.
 sys.dont_write_bytecode = True
 import check_generated  # noqa: E402  (path set up above)
+from check_generated import Corner, Geometry, Panel  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ART_DIR = REPO_ROOT / "boards/shields/temper/art"
@@ -67,13 +68,21 @@ class GenerationError(Exception):
     """Something about the masters means the data must not be emitted."""
 
 
-def read_panel(layout: Path) -> dict:
+def read_panel(layout: Path) -> Geometry:
     """Read the panel size and the reserved corner out of display/layout.h.
 
     The numbers that decide whether an Artwork fits belong in one place, and
     that place is the header the firmware draws from. Reading them here means a
     resize of the panel or a move of the reserved corner cannot leave the
     generator packing frames for a geometry the screen no longer has.
+
+    The shape is `check_generated.Geometry` — the same one the build-time verifier
+    reads the same header into, and the same mapping the manifest records — and the
+    `#define` form parsed here is the one that verifier's `_DEFINE_RE` matches. Two
+    readers of one header is one more than ideal; they are separate because a build
+    has no Pillow and the generator is not shipped into the image, and the reason
+    the second exists at all is that the manifest and the header are committed
+    separately and can disagree.
     """
     defines = {match.group("name"): int(match.group("value"))
                for match in DEFINE_RE.finditer(layout.read_text())}
@@ -85,15 +94,16 @@ def read_panel(layout: Path) -> dict:
     missing = [name for name in needed if name not in defines]
     if missing:
         raise GenerationError(f"{layout}: no {', '.join(missing)}")
+    corner: Corner = {
+        "x": defines["TEMPER_CORNER_X"],
+        "y": defines["TEMPER_CORNER_Y"],
+        "width": defines["TEMPER_CORNER_WIDTH"],
+        "height": defines["TEMPER_CORNER_HEIGHT"],
+    }
     return {
         "width": defines["TEMPER_PANEL_WIDTH"],
         "height": defines["TEMPER_PANEL_HEIGHT"],
-        "corner": {
-            "x": defines["TEMPER_CORNER_X"],
-            "y": defines["TEMPER_CORNER_Y"],
-            "width": defines["TEMPER_CORNER_WIDTH"],
-            "height": defines["TEMPER_CORNER_HEIGHT"],
-        },
+        "corner": corner,
     }
 
 
@@ -126,7 +136,7 @@ def load_metadata(art_dir: Path) -> dict:
     return pieces
 
 
-def load_frames(art_dir: Path, pieces: dict, panel: dict) -> dict[str, list[Image.Image]]:
+def load_frames(art_dir: Path, pieces: dict, panel: Panel) -> dict[str, list[Image.Image]]:
     """Load every frame of every declared Artwork, rejecting anything off-grid."""
     found: dict[str, dict[int, Path]] = {}
     for path in sorted(art_dir.glob("*.png")):
@@ -161,7 +171,7 @@ def load_frames(art_dir: Path, pieces: dict, panel: dict) -> dict[str, list[Imag
     return loaded
 
 
-def pixels_of(frame: Image.Image, panel: dict) -> bytes:
+def pixels_of(frame: Image.Image, panel: Panel) -> bytes:
     """One byte per pixel, 0 or 1, row-major — the one extraction every consumer reads.
 
     Packing, the manifest's digest and the bounding box all want the same thing out of
@@ -175,7 +185,7 @@ def pixels_of(frame: Image.Image, panel: dict) -> bytes:
                  for y in range(height) for x in range(width))
 
 
-def pack_i1(pixels: bytes, panel: dict) -> bytes:
+def pack_i1(pixels: bytes, panel: Panel) -> bytes:
     """Pack one frame's pixels as LVGL I1: palette, then MSB-first rows at the stride."""
     width = panel["width"]
     stride = panel["stride"]
@@ -189,7 +199,7 @@ def pack_i1(pixels: bytes, panel: dict) -> bytes:
     return bytes(packed)
 
 
-def bbox_of(pixels: list[bytes], panel: dict) -> tuple[int, int, int, int] | None:
+def bbox_of(pixels: list[bytes], panel: Panel) -> tuple[int, int, int, int] | None:
     """The union of every frame's lit pixels, in panel coordinates."""
     width = panel["width"]
     xs, ys = [], []
@@ -220,7 +230,7 @@ def cleared_note(counts: list[int]) -> str:
             f"{spread} per frame")
 
 
-def clear_reserved_corner(frame: Image.Image, corner: dict) -> int:
+def clear_reserved_corner(frame: Image.Image, corner: Corner) -> int:
     """Zero the reserved corner in one frame, and say how many lit pixels that removed.
 
     The Peripheral half reserves the bottom-right corner for its own battery,
@@ -305,7 +315,7 @@ def emit_header(name: str, piece: dict) -> str:
     return "\n".join(lines)
 
 
-def emit_source(name: str, frames: list[bytes], piece: dict, panel: dict) -> str:
+def emit_source(name: str, frames: list[bytes], piece: dict, panel: Panel) -> str:
     """The committed firmware data for one Artwork.
 
     The file defines the piece's own data *and* the single selection object the
@@ -372,9 +382,18 @@ def emit_source(name: str, frames: list[bytes], piece: dict, panel: dict) -> str
 
 
 def generate(art_dir: Path, out_dir: Path, layout: Path) -> int:
-    panel = read_panel(layout)
-    panel["stride"] = stride_for(panel["width"])
-    panel["palette"] = list(check_generated.PALETTE)
+    geometry = read_panel(layout)
+    # One Panel, built once: the header's geometry plus the two numbers the header
+    # does not carry — the row stride this build's graphics library wants for the
+    # width, and the palette its I1 format requires. Everything downstream, and the
+    # manifest's `panel` object, reads these five keys or none.
+    panel: Panel = {
+        "width": geometry["width"],
+        "height": geometry["height"],
+        "corner": geometry["corner"],
+        "stride": stride_for(geometry["width"]),
+        "palette": list(check_generated.PALETTE),
+    }
     data_size = len(panel["palette"]) + panel["stride"] * panel["height"]
 
     pieces_meta = load_metadata(art_dir)

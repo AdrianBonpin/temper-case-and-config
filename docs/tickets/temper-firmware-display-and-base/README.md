@@ -31,3 +31,22 @@
 - **User story 32** (default branch renamed to `prod`) was satisfied during planning, before these
   tickets existed. The default branch is already `prod` and this branch already descends from it, so
   no ticket owns it.
+
+## Criteria left open
+
+**31 of the criteria across these ten tickets are unticked, and every one of them is an observation**:
+what a panel draws, what a cable does, what a key does under a fingertip, or what a reader concludes.
+The rule applied is the spec's own — a passing build says the firmware compiles; it says nothing about
+whether the display shows the right thing — and it was applied to findings rather than case by case,
+which is why twelve criteria ticked at integration are unticked now: six behavioural ones in tickets
+02, 05 and 06, two layer-name ones in 05 and 06, and six panel observations in 06, 07 and 08.
+
+| Ticket | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| unticked | 1 | 5 | 0 | 0 | 3 | 7 | 7 | 6 | 1 | 1 | **31** |
+
+Nothing machine-checkable is in that column. Each ticket records the mechanism evidence that does
+exist beside its unticked criteria — the tri-layer's `if-layers`/`then-layer`, the decoded
+subscription structs and status-screen symbol, the unset `ZMK_DISPLAY_BLANK_ON_IDLE`, the animation
+duration read out of the disassembly, the corner cleared in the emitted data — so what is open is the
+part a build cannot answer, not the part nobody checked.

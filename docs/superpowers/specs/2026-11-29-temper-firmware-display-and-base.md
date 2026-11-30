@@ -4,6 +4,25 @@
 **Branch:** `feat/display-and-firmware-base`
 **Date:** 2026-11-29
 
+> **Superseded during implementation — two statements below, nothing else.** This is a planning
+> record and its reasoning stands; two of its statements were disproven or outgrown while it was
+> being built, and they are marked here rather than rewritten in place:
+>
+> - **Implementation Decisions → Base and build**, "this repository adds no entry for them — adding
+>   one would conflict": **false.** A west entry of the same name in `config/west.yml` is an
+>   *override*, not a conflict: this file's `projects:` are resolved before the `zmk` project's
+>   import, and west silently drops the imported project of the same name. The repository now adds
+>   two such entries — `zephyr` and `zmk-studio-messages`, the two the fork's manifest leaves on
+>   branches — because a moving reference is not an acceptable pin. See `config/west.yml` and
+>   "The two pins this repository applies itself" in `AGENTS.md`.
+> - **Workflow**, pushes restricted to "the configuration directory, the shield directory, the build
+>   matrix file, and the workflow itself": **extended.** The filter also carries `scripts/**`,
+>   `assets/**` and `zephyr/**`, because the keymap-diagram drift check runs at the end of every
+>   admitted run and compares the committed SVG byte for byte: without those three paths a push that
+>   staled the picture, or changed the generator that draws it, started no run at all — which left
+>   the check unable to fire for exactly the change it exists to catch. See "What starts a build, and
+>   what does not" in `AGENTS.md`.
+
 ## Problem Statement
 
 The Temper keyboard's firmware is stuck on an old ZMK release for one reason: its OLED

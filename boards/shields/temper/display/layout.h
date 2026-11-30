@@ -147,8 +147,16 @@
  * canvas. Its *emitted data* may not: scripts/artwork/generate_artwork.py clears
  * exactly this rectangle out of every frame before packing, so the committed
  * image carries no art in the corner, and check_generated.py fails a build whose
- * data puts any back. The numbers below are what both of them read, so the region
- * the generator clears and the region this corner covers cannot drift apart.
+ * data puts any back.
+ *
+ * The generator reads these numbers out of this file, so a corner that moves
+ * takes the clearing with it — but the committed data is a separate file, so
+ * moving them here is only half a change. The other half is what makes it
+ * enforceable: check_generated.py reads the same defines and compares them with
+ * the corner recorded in art/manifest.json, and fails the build when the two
+ * rectangles disagree. A corner moved without a regenerate is therefore a build
+ * failure, not a build that re-verifies the old rectangle and ships Artwork
+ * inside the region the panel now reserves.
  *
  * The Peripheral Status Screen then draws its own objects over the same rectangle
  * inside one opaque box, which serves two purposes: the battery and the number
