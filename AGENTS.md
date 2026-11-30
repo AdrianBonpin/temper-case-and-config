@@ -165,11 +165,14 @@ Verified on this tree, in a manifest-only scratch workspace shaped like CI's `we
 **68 resolved is not 56 fetched, and both numbers are right.** A CI run reports 56 projects in its
 West Update step, which reads like a contradiction of the 68 above and is not one. Twelve of the 68
 resolve into Zephyr's `babblesim` group, and Zephyr's own `west.yml` carries
-`group-filter: [-babblesim]`, so west does not fetch them unless they are asked for. Measured on the
-same CI-shaped workspace, in one run: `west manifest --resolve` = **68** projects, `west update` =
-**56** `=== updating` lines, and the twelve absent names are exactly `babblesim_base`, the ten
-`babblesim_ext_*` projects and `bsim`. So the resolve count describes the manifest and the fetch
-count describes the workspace; the build uses the second and neither is stale.
+`group-filter: [-babblesim, -optional]`, so west does not fetch them unless they are asked for. The
+`-optional` half of that line does nothing here: the fork's `app/west.yml` carries
+`group-filter: [+optional]`, and west gives an importing manifest precedence over the manifest it
+imports, so the optional modules stay active and the twelve that drop out are exactly the babblesim
+ones. Measured on the same CI-shaped workspace, in one run: `west manifest --resolve` =
+**68** projects, `west update` = **56** `=== updating` lines, and the twelve absent names are exactly
+`babblesim_base`, the ten `babblesim_ext_*` projects and `bsim`. So the resolve count describes the
+manifest and the fetch count describes the workspace; the build uses the second and neither is stale.
 
 The local build helper cannot confirm any of that: it builds against a workspace whose manifest is
 the fork's own `app/west.yml`, so `config/west.yml` is read by CI and by `west` on a fresh clone,
@@ -496,8 +499,9 @@ constant data in flash, drawn straight onto the panel's one-bit render buffer. T
 the rotating-canvas design the retired module needed requires a square 128×128 buffer, and at one
 byte per pixel that buffer alone is 16 384 B: 16 KB, 6.25 % of the 256 KB the part has. One byte per
 pixel is the cheapest this can be, not a choice made here: the graphics library's software
-transform has cases for `A8`, `L8`, `RGB565`, `RGB888` and `ARGB8888` and none for the panel's
-one-bit format (`lv_draw_sw_transform.c`), so a rotating design cannot stay at 1 bit per pixel. An
+transform has cases for `A8`, `L8`, `RGB565`, `RGB565A8`, `RGB888` and `ARGB8888` and none for the
+panel's one-bit format (`lv_draw_sw_transform.c`), so a rotating design cannot stay at 1 bit per
+pixel. An
 `L8` canvas also materialises its rotated 128×128 result as `AL88` at two bytes per pixel, so
 sixteen kilobytes is the floor rather than the peak.
 
