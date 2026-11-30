@@ -24,19 +24,19 @@
       "frames": [
         {
           "master": "chocolate-0.png",
-          "pixels_sha256": "00cce31fbe7eae861ca05049eee14084d12ea9358c5c7946ecdf3dfa17722c92"
+          "pixels_sha256": "433df9c103b91e396793abd7406852f22f40ac1c2df4efa2f30f3c1866b78e66"
         },
         {
           "master": "chocolate-1.png",
-          "pixels_sha256": "3a78c66070f345dff68e90f088ad95539eebd31d924f1a21b42250bc55a01edc"
+          "pixels_sha256": "16d6c1adc826376784caf2a2dbafdbb4e27a8ad28a3c8a4881e5983bd95bed4e"
         },
         {
           "master": "chocolate-2.png",
-          "pixels_sha256": "c8e176d1a2e660c790a4f9f5af489d9f8982fbeb2094da07bac25d28d9a02187"
+          "pixels_sha256": "8548fed84a1bb5bb3f8ae7d9c583f31b98efd695cd671e75897e69670378ba74"
         },
         {
           "master": "chocolate-3.png",
-          "pixels_sha256": "6b6cee48b8d155c46f507dab3b230f76fe2a91388f91bfb83670dd29d5da8daf"
+          "pixels_sha256": "568aad1c209e21ebb44864ef158b9e8e94e82f5c9f6851478001cb428427b17a"
         }
       ],
       "intrudes_reserved_corner": false,
@@ -53,35 +53,35 @@
       "frames": [
         {
           "master": "dog-0.png",
-          "pixels_sha256": "1ef984331cd08d1ef440d6b3704b649ecd8e628bd96674c1fda945a52c83aa7d"
+          "pixels_sha256": "a9ca5ddb8443cfae46902b888108610d4fa891b1201756b22de7954e795bcaec"
         },
         {
           "master": "dog-1.png",
-          "pixels_sha256": "5e4373e70a9b706a3192d6ecd2ad135a144ae45b5ba0be23897f3bc481ceebf8"
+          "pixels_sha256": "2f7ef743846fa675e641e58d8e91e7ed927cd4de78561b9682c1707f2bf1460c"
         },
         {
           "master": "dog-2.png",
-          "pixels_sha256": "96e5178ab3c64e2249e521462410c0b57865566bd27c9c365706310c25d7ab2f"
+          "pixels_sha256": "552d608de7ce1e11cd11d5960ae59301276b56ad9bd08da6958a8548058f8570"
         },
         {
           "master": "dog-3.png",
-          "pixels_sha256": "d765f666964117adacae19cfd9a2f6ec5a345168d9ba1ca08b1609dd77dd7dac"
+          "pixels_sha256": "f197ec3de683430ef74ca94ebe7bb2ffb4b758ac4590cad3e0f0ba11b166afa8"
         },
         {
           "master": "dog-4.png",
-          "pixels_sha256": "d560b8219eb9801d54164be16bb0c779ea5ee7f5f4fd97eb9244ae23b8af0dad"
+          "pixels_sha256": "ce06d93ef581bda6a1c167ef8e59d82477819b019d652790c0c3a94c437edab8"
         },
         {
           "master": "dog-5.png",
-          "pixels_sha256": "880222f6fe913672aece829b6212829d411e3e00daf9d73023a8f4d3b92bbf48"
+          "pixels_sha256": "0ba4207001f82741cf4cb20408a5c1bd14f58dd678928662135850d2eef58472"
         },
         {
           "master": "dog-6.png",
-          "pixels_sha256": "1ef984331cd08d1ef440d6b3704b649ecd8e628bd96674c1fda945a52c83aa7d"
+          "pixels_sha256": "a9ca5ddb8443cfae46902b888108610d4fa891b1201756b22de7954e795bcaec"
         },
         {
           "master": "dog-7.png",
-          "pixels_sha256": "1ef984331cd08d1ef440d6b3704b649ecd8e628bd96674c1fda945a52c83aa7d"
+          "pixels_sha256": "a9ca5ddb8443cfae46902b888108610d4fa891b1201756b22de7954e795bcaec"
         }
       ],
       "intrudes_reserved_corner": false,
@@ -157,8 +157,8 @@
   },
   "reserved_corner": {
     "height": 12,
-    "width": 46,
-    "x": 82,
+    "width": 56,
+    "x": 72,
     "y": 20
   }
 }

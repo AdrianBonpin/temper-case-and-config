@@ -455,10 +455,11 @@ boards/shields/temper/
 ├── display/
 │   ├── status_central.c        # the Central half's Status Screen
 │   ├── status_peripheral.c     # the Peripheral half's Status Screen
-│   ├── icons.c                 # I1 icon descriptors: the bolt, the Bluetooth rune
+│   ├── icons.c                 # I1 icon descriptors: the bolt and the three Bluetooth marks
 │   ├── layout.h                # panel geometry, shared by both screens
 │   ├── mono_objects.c          # the shapes both halves draw with, in the lit colour
-│   ├── widgets/                # battery_level, connection, layer_name, reserved_corner
+│   ├── widgets/                # battery_level, connection, layer_name, reserved_corner,
+│   │                           #   peripheral_link
 │   └── art/                    # generated Artwork data, one .c/.h per piece
 └── art/                        # Artwork masters: one-bit PNGs, artwork.json, manifest.json
 ```
@@ -473,13 +474,46 @@ links cleanly and ships a panel that never lights — while the opposite mistake
 duplicate-definition link error.
 
 - **Central** (`temper_left`): a horizontal status strip — battery icon with its **Segmented
-  Fill**, the percentage, the **Charging Indicator** immediately to its right, the connection
-  indicator at the far right (`USB` as text, or the Bluetooth rune with the profile number) — and
-  the active layer's name centred, large, below.
+  Fill**, the percentage in **Montserrat 16**, the **Charging Indicator** immediately to its right,
+  the connection indicator at the far right — and the active layer's name centred, large, below.
+  The number is deliberately the largest thing in the strip: at Montserrat 8 it was 5 px of ink and
+  unreadable at 0.91 in, and Montserrat 16 gives it 12 px without moving the layer name, because the
+  strip's *ink* band (rows 0..14) and the layer name's (rows 17..28) do not overlap even though their
+  label boxes do. `layout.h` carries the arithmetic; `status_central.c` asserts the ink, not the
+  boxes.
 - **Peripheral** (`temper_right`): one **Artwork** filling the panel, with this half's own battery,
-  percentage and Charging Indicator in a reserved bottom-right corner. The corner is cleared *in
-  the Artwork data* before it is packed (so the committed picture has nothing there) and the
-  Widget draws its own content on an opaque box over the same rectangle.
+  percentage, Charging Indicator and link mark in a reserved bottom-right corner. The corner is
+  cleared *in the Artwork data* before it is packed (so the committed picture has nothing there) and
+  the Widget draws its own content on an opaque box over the same rectangle.
+
+The connection indicator on the Central has **four states**, and they are the four the owner can be
+in: `USB` as text, and the Bluetooth rune drawn three ways — filled for a live link, filled with a
+square at the lower right for a stored profile with nothing connected, hollow for a profile that is
+not bonded yet and is advertising for a pair. The state comes from
+`zmk_ble_active_profile_is_connected()` and `zmk_ble_active_profile_is_open()`; `zmk_endpoint_changed`
+and `zmk_ble_active_profile_changed` are both subscribed, because ZMK raises the second when the
+active profile connects or disconnects (app/src/ble.c) and the first only when the endpoint switches.
+
+The Peripheral half reports **its own** link to the Central (`widgets/peripheral_link.c`, from
+`zmk_split_bt_peripheral_is_connected()` and `zmk_split_peripheral_status_changed`). It is the only
+direction that exists: there is no API a Central can call to ask how many of its peripherals are
+connected, so the Central half must not be written as if there were. The corner was widened from 46
+to 56 px to hold that 9x11 mark, which narrows every Artwork by the same 10 px — the generator reads
+the rectangle out of `layout.h`, so the regeneration and the clearing moved together.
+
+### Polarity: lit pixels are the content, and the panel is not inverted
+
+Both Status Screens state an opaque **black** screen background and every Widget draws in white. On
+this panel that means an unlit background and lit content, which is what the `0xA7`-free
+`ssd1306` node in `temper.dtsi` produces.
+
+**Do not add `inversion-on` to that node.** It makes the driver send
+`SSD1306_SET_REVERSE_DISPLAY` at init and inverts the whole panel: a pixel the buffer marks lit is
+displayed dark, so every screen becomes dark-on-lit and every Artwork becomes a filled block rather
+than a picture. It was in this tree before the display stack was replaced (commit `5e74b90`) and
+belonged to the retired `zmk-nice-oled` module, which painted light backgrounds and dark ink and
+needed it to look right. It is one inversion too many for this firmware. The rest of the panel node
+(`segment-remap`, `com-invdir`, `com-sequential`, `prechargep`) is scan geometry and is unrelated.
 
 The Charging Indicator means **USB is supplying power and nothing more**: the hardware has no
 charge-status pin, so it cannot report charge current or completion, and no wording here may imply

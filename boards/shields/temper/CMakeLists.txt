@@ -157,6 +157,9 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
     # file is unreferenced here and the linker drops it.
     zephyr_library_sources(display/icons.c)
     zephyr_library_sources(display/widgets/reserved_corner.c)
+    # This half's link to the Central: the only connection fact a Peripheral can
+    # establish about itself.
+    zephyr_library_sources(display/widgets/peripheral_link.c)
     # Exactly one Artwork is compiled into an image; that file defines both the
     # image data and the `temper_artwork` the Status Screen draws.
     zephyr_library_sources(display/art/${TEMPER_ARTWORK}.c)
