@@ -140,8 +140,8 @@
  * glyph does not move anything else. */
 #define TEMPER_CONN_Y 13    /* the owner: the marks were clipped at the top by 9 px */
 #define TEMPER_CONN_X 5
-#define TEMPER_CONN_PROFILE_X 17
-#define TEMPER_CONN_PROFILE_Y 13   /* travels with the mark */
+#define TEMPER_CONN_PROFILE_X 20   /* the owner: 3 px right */
+#define TEMPER_CONN_PROFILE_Y 3    /* the owner: 10 px up from the mark's row */
 
 /* Connection indicator, Bluetooth: hud3 pastes the 9x11 rune at (100, 0) and
  * draws the profile digit at (111, 1) in the 12 px font. The digit's ink lands
