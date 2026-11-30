@@ -69,77 +69,64 @@
  * LV_Z_MEM_POOL_SIZE and no frame buffer at all.
  */
 
-/* Battery outline: hud3 `d.rectangle([x, y, x + w, y + h], outline=255)` with
- * x=2, y=1, w=18, h=10. Inclusive coordinates, so the outline is the 19x11 box
- * at (2,1) and a 1 px stroke covers pixels 2..20 by 1..11. */
-#define TEMPER_BATTERY_X 2
-#define TEMPER_BATTERY_Y 1
-#define TEMPER_BATTERY_WIDTH 19
-#define TEMPER_BATTERY_HEIGHT 11
+/*
+ * The Central half's status block, in PANEL coordinates: 32 wide, 128 tall, with
+ * x measured across the width and y down the length from the top.
+ *
+ * Panel coordinates are the owner's, because the owner laid these out and it is
+ * their measurements that are being honoured. The framebuffer is the panel turned
+ * 90 degrees clockwise, so every object position below is converted on the way to
+ * the graphics library. The conversions are at the bottom of this block and are
+ * the only place that knowledge lives:
+ *
+ *     framebuffer x = PANEL_HEIGHT - 1 - panel y
+ *     framebuffer y = panel x
+ *
+ * There is no battery icon any more. The owner's layout is the value on its own,
+ * which is why TEMPER_BATTERY_* and the Segmented Fill's constants are gone.
+ */
 
-/* Nub, on the right: hud3 `[x+w+1, y+(h-nub_h)//2, x+w+2, y+(h+nub_h)//2]` with
- * nub_h = max(2, h-4) = 6, i.e. [21, 3, 22, 9] — 2 px wide, 7 px tall, centred
- * on the outline's vertical centre (y 6). */
-#define TEMPER_BATTERY_NUB_X 21
-#define TEMPER_BATTERY_NUB_Y 3
-#define TEMPER_BATTERY_NUB_WIDTH 2
-#define TEMPER_BATTERY_NUB_HEIGHT 7
+/* The value: digits in the bold face, right-aligned to the owner's last column,
+ * with their feet on one baseline. Both numbers are measured from the owner's
+ * sheet, not chosen. */
+#define TEMPER_VALUE_RIGHT_X 21
+#define TEMPER_VALUE_BASELINE_Y 37
+/* The sheet's own gap between two digits, measured from the "95" in its mockup. */
+#define TEMPER_VALUE_GAP 1
+/* The widest reading is three digits; a fourth would run past the charge mark. */
+#define TEMPER_VALUE_MAX_DIGITS 3
 
-/* Segmented Fill: hud3 `segs = 4`, `inner_w = w-1 = 17`,
- * `seg_w = (inner_w - (segs-1)) // segs = 3`, segment i drawn as
- * `[x+1+i*(seg_w+1), y+2, x+1+i*(seg_w+1)+seg_w-1, y+h-2]` — so 3 px wide, 7 px
- * tall, at x = 3, 7, 11, 15 and y 3..9. The 1 px gaps are the point: they keep
- * the outline visible through the fill at high charge.
- *
- * The lit count is hud3's `int(round(segs * pct / 100.0))`. */
-#define TEMPER_BATTERY_SEGMENT_COUNT 4
-#define TEMPER_BATTERY_SEGMENT_X 3
-#define TEMPER_BATTERY_SEGMENT_Y 3
-#define TEMPER_BATTERY_SEGMENT_WIDTH 3
-#define TEMPER_BATTERY_SEGMENT_HEIGHT 7
-#define TEMPER_BATTERY_SEGMENT_STEP 4
+/* The Charging Indicator: pinned, so it does not move when the value gets wider.
+ * It sits at the sheet's own x for it, two pixels clear of the value's last
+ * column. */
+#define TEMPER_CHARGE_X 24
+#define TEMPER_CHARGE_Y 26
+#define TEMPER_CHARGE_WIDTH 6
+#define TEMPER_CHARGE_HEIGHT 16
 
-/* Percentage: hud3 `d.text((25, 2), "87%", font=F8)` — the same x, in
- * Montserrat 14 instead of 8.
- *
- * The size is the point of this Widget: at Montserrat 8 the number was 5 px of
- * ink, unreadable at 0.91 in. Montserrat 14 gives 10 px, and the label's y moved
- * from 2 to 0 so the ink lands on rows 3..12 rather than running past the strip
- * (16 - 3 - 10 = 3 px below a label at y 0; at y 2 the last ink row would be 14
- * and the box would be past the layer name's).
- *
- * 14 rather than 16 because 16 read as too heavy on the panel — the strokes at
- * 12 px of ink are 2 px thick, and at 10 px they are 1..2, which is the difference
- * between a number that looks printed and one that looks bolded. The cost is 2 px
- * of height and 5 px of width; both are in the numbers below.
- *
- * The x stays at the mockup's 25, which is past the icon's nub at 22..23.
- *
- * Montserrat 14's advances, from lv_font_montserrat_14.c (adv_w in 1/16 px):
- * '0' 9.3, '1' 5.2 and '%' 11.8, so the widest reading "100%" advances 35.6 px
- * and 36 px covers it. That is still 1.8x the 20.3 px the same string took at
- * Montserrat 8, which is why the bolt follows the text from a much larger x than
- * the mockup's 43. */
-#define TEMPER_PERCENT_X 25
-#define TEMPER_PERCENT_Y 0
-/* The widest reading is "100%" at 35.6 px of advance, rounded up. */
-#define TEMPER_PERCENT_MAX_WIDTH 36
-/* The label's box is one Montserrat 14 line (16 px) starting at y 0, so the ink
- * it draws ends on row 12 — the number below is what the Central screen checks
- * against the layer name's ink. */
-#define TEMPER_PERCENT_INK_BOTTOM 12
+/* The layer name: letters in the bold face, stacked down the panel, bottom-anchored
+ * at the owner's row, shifted right by their offset, five letters at most. */
+#define TEMPER_LAYER_BOTTOM_Y 123
+#define TEMPER_LAYER_X 14
+#define TEMPER_LAYER_GAP 2
+#define TEMPER_LAYER_MAX 5
+/* The highest a letter may reach. Five wide letters (W is 20 px) would climb into the
+ * value, so the stack stops here rather than trusting the letter count alone: the
+ * worst case is a runtime fact, not a constant, because advances are a table. */
+#define TEMPER_LAYER_TOP_LIMIT 46
 
-/* Charging Indicator: hud3 `bolt(d, 43, 1)`, a 5x8 bolt, i.e. beside the
- * percentage and outside the battery icon.
- *
- * 43 is not a constant here but the end of the percentage text plus one pixel
- * of gap: 25 + width("87%") + 1 = 25 + 17 + 1 = 43 in the firmware's font, and
- * 46 at "100%", where hud3's fixed 43 would have put the bolt under the '%'.
- * The bolt therefore stays beside the number whatever the number is. */
-#define TEMPER_CHARGING_INDICATOR_WIDTH 5
-#define TEMPER_CHARGING_INDICATOR_HEIGHT 8
-#define TEMPER_CHARGING_INDICATOR_Y 1
-#define TEMPER_CHARGING_INDICATOR_GAP 1
+/* Panel -> framebuffer, stated once so no widget carries its own copy. */
+#define TEMPER_FB_X(panel_y) (TEMPER_PANEL_HEIGHT - 1 - (panel_y))
+#define TEMPER_FB_Y(panel_x) (panel_x)
+
+/* The connection mark, in panel coordinates: alone at the top of the block, with the
+ * profile digit to its right. The mark itself is still the placeholder rune until the
+ * owner's isolated sheets arrive; its position is already the owner's, so swapping the
+ * glyph does not move anything else. */
+#define TEMPER_CONN_Y 4
+#define TEMPER_CONN_X 5
+#define TEMPER_CONN_PROFILE_X 17
+#define TEMPER_CONN_PROFILE_Y 5
 
 /* Connection indicator, Bluetooth: hud3 pastes the 9x11 rune at (100, 0) and
  * draws the profile digit at (111, 1) in the 12 px font. The digit's ink lands

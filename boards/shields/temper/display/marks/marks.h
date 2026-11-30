@@ -70,3 +70,6 @@ LV_IMAGE_DECLARE(temper_letter_z);
 extern const lv_image_dsc_t *const temper_letter[26];
 extern const uint8_t temper_letter_advance[26];
 extern const uint8_t temper_letter_foot[26];
+LV_IMAGE_DECLARE(temper_mark_charge);
+extern const uint8_t temper_mark_charge_advance;
+extern const uint8_t temper_mark_charge_height;

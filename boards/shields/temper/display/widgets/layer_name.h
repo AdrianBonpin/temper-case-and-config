@@ -1,7 +1,11 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * The layer name Widget: the active layer's name, as written in the Keymap.
+ * The layer name Widget: the active layer's name, drawn in the owner's bold letters.
+ *
+ * The letters are images, not text: the panel is mounted on its side and the
+ * graphics library cannot rotate a glyph on a one-bit display, so they are stored
+ * already turned and this Widget stacks them down the panel.
  */
 
 #pragma once
@@ -9,9 +13,14 @@
 #include <lvgl.h>
 #include <zephyr/kernel.h>
 
+#include "../layout.h"
+
 struct temper_widget_layer_name {
     sys_snode_t node;
-    lv_obj_t *obj;
+
+    /* One object per letter slot. Five is the owner's maximum; a longer name is cut
+     * rather than wrapped, because a second column would run into the status block. */
+    lv_obj_t *letters[TEMPER_LAYER_MAX];
 };
 
 /*

@@ -193,7 +193,8 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
      * least" default as get_state() — and set_connection() swaps it. */
     widget->bluetooth = lv_image_create(parent);
     lv_image_set_src(widget->bluetooth, &temper_icon_bluetooth_open);
-    lv_obj_set_pos(widget->bluetooth, TEMPER_BLUETOOTH_X, TEMPER_BLUETOOTH_Y);
+    lv_obj_set_pos(widget->bluetooth, (int32_t)TEMPER_FB_X(TEMPER_CONN_Y),
+                   (int32_t)TEMPER_FB_Y(TEMPER_CONN_X));
     lv_obj_set_size(widget->bluetooth, TEMPER_BLUETOOTH_WIDTH, TEMPER_BLUETOOTH_HEIGHT);
 
     /* The profile number beside it, in the 12 px font the mockup uses for the
@@ -201,7 +202,8 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
      * also stated in temper_left.conf so this dependency is not a consequence of
      * a symbol that is there for another reason. */
     widget->profile = lv_label_create(parent);
-    lv_obj_set_pos(widget->profile, TEMPER_BLUETOOTH_PROFILE_X, TEMPER_BLUETOOTH_PROFILE_Y);
+    lv_obj_set_pos(widget->profile, (int32_t)TEMPER_FB_X(TEMPER_CONN_PROFILE_Y),
+                   (int32_t)TEMPER_FB_Y(TEMPER_CONN_PROFILE_X));
     lv_obj_set_style_text_font(widget->profile, &lv_font_montserrat_12, LV_PART_MAIN);
     lv_obj_set_style_text_color(widget->profile, lv_color_black(), LV_PART_MAIN);
 
@@ -212,7 +214,10 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     lv_label_set_text(widget->usb, "USB");
     lv_obj_set_style_text_font(widget->usb, &lv_font_montserrat_8, LV_PART_MAIN);
     lv_obj_set_style_text_color(widget->usb, lv_color_black(), LV_PART_MAIN);
-    lv_obj_align(widget->usb, LV_ALIGN_TOP_RIGHT, -TEMPER_USB_RIGHT_INSET, TEMPER_USB_Y);
+    /* The word sits in the same row as the rune; it is a placeholder for the USB
+     * mark, which is blocked on an isolated sheet. */
+    lv_obj_set_pos(widget->usb, (int32_t)TEMPER_FB_X(TEMPER_CONN_Y + 8),
+                   (int32_t)TEMPER_FB_Y(TEMPER_CONN_X));
 
     sys_slist_append(&widgets, &widget->node);
 

@@ -1,29 +1,21 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * The battery level Widget.
+ * The battery level Widget: the value in the owner's bold digits, right-aligned on
+ * a baseline, with the Charging Indicator pinned beside it.
  *
- * Three things the owner reads at a glance, drawn as ordinary objects: a
- * battery icon whose fill is segmented so the outline survives at high charge,
- * the level as a percentage in Montserrat 14, and — beside the percentage, outside
- * the icon — the Charging Indicator, which means USB is supplying power and
- * nothing more.
+ * This Widget used to draw a battery icon, its Segmented Fill and a Montserrat
+ * percentage. All three are gone: the owner's layout is the number on its own,
+ * because at 0.91 in the number is what can actually be read and the icon was
+ * costing the width the digits needed.
  *
- * "Charging" appears in this file only in the name of that indicator. There is
- * no charge state to report: this hardware has no charge-status pin, so the
- * firmware cannot measure charge current or completion and the Widget must not
- * suggest it does. What is drawn is zmk_usb_is_powered(): VBUS is present and
- * the controller is configured.
- *
- * A Widget here is what the glossary says it is: a drawable registered against
- * firmware events and redrawn on the display work queue. The pattern is ZMK's
- * own (app/src/display/widgets/battery_status.c): a listener macro takes a pure
- * snapshot of the firmware's getters on whichever thread raises the event, and a
- * callback touches the graphics library on the display work queue only.
+ * The digits are images, not text. The panel is mounted on its side and the
+ * graphics library cannot rotate a glyph on a one-bit display, so the digits are
+ * stored already turned (scripts/marks/build_marks.py) and this file places them.
+ * That means the layout is arithmetic over a metric table rather than a text
+ * engine: `advance` is how far the next digit starts, `foot` is where this digit's
+ * ink meets the baseline. Both are measured from the owner's sheet.
  */
-
-#include <stdio.h>
-#include <string.h>
 
 #include <zephyr/kernel.h>
 
@@ -38,56 +30,88 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/usb_conn_state_changed.h>
 #endif
 
-#include "../icons.h"
 #include "../layout.h"
+#include "../marks/marks.h"
 #include "../mono_objects.h"
 #include "battery_level.h"
 
 /* Widgets register themselves here so one event updates every instance. */
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
-/* The percentage string is at most "100%" plus a terminator. */
-#define PERCENT_TEXT_SIZE 8
+/* Place one digit so its feet land on the baseline and its left edge starts at
+ * `panel_x`, then return the panel x the next digit starts at.
+ *
+ * The sprite is stored rotated, so its framebuffer width is the digit's height on
+ * the panel: that is what spans the baseline, and `foot` says where inside that
+ * span the real ink ends.
+ */
+static uint8_t place_digit(struct temper_widget_battery_level *widget, uint8_t slot,
+                           uint8_t digit, uint8_t panel_x) {
+    const lv_image_dsc_t *img = temper_digit_bold[digit];
+    uint8_t advance = temper_digit_bold_advance[digit];
+    uint8_t height = temper_digit_bold_height[digit];
+    uint8_t foot = temper_digit_bold_foot[digit];
+
+    lv_image_set_src(widget->digits[slot], img);
+    lv_obj_set_size(widget->digits[slot], img->header.w, img->header.h);
+
+    /* The sprite's framebuffer x is the panel y of its far edge: put its ink foot
+     * on the baseline and the rest follows. */
+    lv_obj_set_pos(widget->digits[slot],
+                   (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
+                   (int32_t)TEMPER_FB_Y(panel_x));
+    lv_obj_remove_flag(widget->digits[slot], LV_OBJ_FLAG_HIDDEN);
+
+    return advance + TEMPER_VALUE_GAP;
+}
 
 static void set_percent(struct temper_widget_battery_level *widget, uint8_t percent) {
-    char text[PERCENT_TEXT_SIZE];
-
     /*
      * The number the firmware holds, with no invented sentinel.
      *
-     * zmk_battery_state_of_charge() is 0..100 and has no "unknown" value: it
-     * reads 0 until the first successful sample and 0 again at genuinely empty,
-     * and the two are indistinguishable. Rather than print a sentinel that would
-     * also have to be printed for a real 0 %, this shows the measurement as it
-     * is. The window in which 0 means "not measured yet" is the boot window: the
-     * reporting timer is started with K_NO_WAIT (app/src/battery.c), so the first
-     * sample is queued immediately and the first change repaints this label.
+     * zmk_battery_state_of_charge() is 0..100 and has no "unknown" value: it reads 0
+     * until the first successful sample and 0 again at genuinely empty, and the two
+     * are indistinguishable. Rather than draw a sentinel that would also have to be
+     * drawn for a real 0 %, this shows the measurement as it is.
      */
-    snprintf(text, sizeof(text), "%u%%", (unsigned int)percent);
-    lv_label_set_text(widget->percent, text);
+    char text[TEMPER_VALUE_MAX_DIGITS + 1];
+    uint8_t len = 0;
 
-    /*
-     * The Charging Indicator sits immediately to the right of the percentage, so
-     * its x follows the text's width: 25 + width("87%") + 1 = 43, which is the
-     * mockup's bolt position, and 46 at "100%", where a fixed position would have
-     * drawn the bolt through the '%'.
-     *
-     * lv_text_get_width() is the graphics library's own advance sum for this font
-     * and string, so this cannot drift from what the label actually draws. The font
-     * is named here and at the label's creation, and those two mentions are the
-     * only place the size appears: at Montserrat 14 the widest reading is 36 px, so
-     * "87%" puts the bolt at 25 + 23 + 1 = 49 and "100%" at 25 + 36 + 1 = 62.
-     */
-    lv_obj_set_x(widget->charging_indicator,
-                 TEMPER_PERCENT_X +
-                     lv_text_get_width(text, strlen(text), &lv_font_montserrat_14, 0) +
-                     TEMPER_CHARGING_INDICATOR_GAP);
+    if (percent >= 100) {
+        text[len++] = '1';
+        text[len++] = '0';
+        text[len++] = '0';
+    } else if (percent >= 10) {
+        text[len++] = (char)('0' + percent / 10);
+        text[len++] = (char)('0' + percent % 10);
+    } else {
+        text[len++] = (char)('0' + percent);
+    }
+    text[len] = '\0';
+
+    /* Right-aligned: the block's total width comes from the advances, and its last
+     * pixel column is the owner's TEMPER_VALUE_RIGHT_X. */
+    uint16_t width = 0;
+    for (uint8_t i = 0; i < len; i++) {
+        uint8_t d = (uint8_t)(text[i] - '0');
+        width += temper_digit_bold_advance[d];
+        if (i + 1 < len) {
+            width += TEMPER_VALUE_GAP;
+        }
+    }
+
+    uint8_t panel_x = (uint8_t)(TEMPER_VALUE_RIGHT_X - width + 1);
+    for (uint8_t i = 0; i < len; i++) {
+        panel_x = place_digit(widget, i, (uint8_t)(text[i] - '0'), panel_x);
+    }
+    for (uint8_t i = len; i < TEMPER_VALUE_MAX_DIGITS; i++) {
+        lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 static void set_battery_level(struct temper_widget_battery_level *widget,
                               struct temper_battery_state state) {
     set_percent(widget, state.percent);
-    temper_mono_set_segmented_fill(widget->segments, TEMPER_BATTERY_SEGMENT_COUNT, state.percent);
     temper_mono_set_shown(widget->charging_indicator, state.usb_powered);
 }
 
@@ -98,8 +122,8 @@ static void battery_level_update_cb(struct temper_battery_state state) {
 }
 
 static struct temper_battery_state battery_level_get_state(const zmk_event_t *eh) {
-    /* Called with eh == NULL for the first paint, hence the getters rather than
-     * the event's payload. */
+    /* Called with eh == NULL for the first paint, hence the getters rather than the
+     * event's payload. */
     ARG_UNUSED(eh);
 
     return temper_battery_state_now();
@@ -108,59 +132,35 @@ static struct temper_battery_state battery_level_get_state(const zmk_event_t *eh
 ZMK_DISPLAY_WIDGET_LISTENER(widget_battery_level, struct temper_battery_state,
                             battery_level_update_cb, battery_level_get_state)
 
-/* The percentage and the fill follow the measurement. */
+/* The value follows the measurement. */
 ZMK_SUBSCRIPTION(widget_battery_level, zmk_battery_state_changed);
 
 #if IS_ENABLED(CONFIG_USB_DEVICE_STACK)
-/* The Charging Indicator follows the cable: this is the event that fires when
- * USB is attached and configured, or removed. */
+/* The Charging Indicator follows the cable. */
 ZMK_SUBSCRIPTION(widget_battery_level, zmk_usb_conn_state_changed);
 #endif
 
 int temper_widget_battery_level_create(struct temper_widget_battery_level *widget,
                                        lv_obj_t *parent) {
-    /* The icon: a 1 px outline drawn inside the object's own bounds, so a 19x11
-     * object at (2,1) puts the stroke on pixels 2..20 by 1..11. */
-    widget->outline = temper_mono_outline(parent, TEMPER_BATTERY_X, TEMPER_BATTERY_Y,
-                                          TEMPER_BATTERY_WIDTH, TEMPER_BATTERY_HEIGHT);
-
-    /* The nub, on the outline's right: outside the outline, so a sibling rather
-     * than a child (children are clipped to the parent's bounds). */
-    widget->nub = temper_mono_filled_rect(parent, TEMPER_BATTERY_NUB_X, TEMPER_BATTERY_NUB_Y,
-                                          TEMPER_BATTERY_NUB_WIDTH, TEMPER_BATTERY_NUB_HEIGHT);
-
-    /* The Segmented Fill's blocks, all created up front and hidden or shown as
-     * the level changes. */
-    for (uint32_t i = 0; i < TEMPER_BATTERY_SEGMENT_COUNT; i++) {
-        widget->segments[i] = temper_mono_filled_rect(
-            parent, TEMPER_BATTERY_SEGMENT_X + (int32_t)i * TEMPER_BATTERY_SEGMENT_STEP,
-            TEMPER_BATTERY_SEGMENT_Y, TEMPER_BATTERY_SEGMENT_WIDTH,
-            TEMPER_BATTERY_SEGMENT_HEIGHT);
-        lv_obj_add_flag(widget->segments[i], LV_OBJ_FLAG_HIDDEN);
+    for (uint32_t i = 0; i < TEMPER_VALUE_MAX_DIGITS; i++) {
+        widget->digits[i] = lv_image_create(parent);
+        lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
     }
 
-    /* The percentage, in the largest font this half enables: the label's box is one
-     * line of Montserrat 14 (16 px) and the digits' ink lands 3 px into it, on rows
-     * 3..12. That is the whole point of the size — at Montserrat 8 the number was 5
-     * px of ink on a 0.91 in panel — and 14 rather than 16 because 16 read as too
-     * heavy. */
-    widget->percent =
-        temper_mono_label(parent, &lv_font_montserrat_14, TEMPER_PERCENT_X, TEMPER_PERCENT_Y);
-
-    /* The bolt. Its x is set with the text in set_percent(); its y is fixed. */
+    /* The Charging Indicator, pinned: its position is the owner's and does not
+     * depend on how wide the value is. */
     widget->charging_indicator = lv_image_create(parent);
-    lv_image_set_src(widget->charging_indicator, &temper_icon_charging_indicator);
-    lv_obj_set_pos(widget->charging_indicator, TEMPER_PERCENT_X,
-                   TEMPER_CHARGING_INDICATOR_Y);
-    lv_obj_set_size(widget->charging_indicator, TEMPER_CHARGING_INDICATOR_WIDTH,
-                    TEMPER_CHARGING_INDICATOR_HEIGHT);
+    lv_image_set_src(widget->charging_indicator, &temper_mark_charge);
+    lv_obj_set_pos(widget->charging_indicator, TEMPER_FB_X(TEMPER_CHARGE_Y),
+                   TEMPER_FB_Y(TEMPER_CHARGE_X));
+    lv_obj_set_size(widget->charging_indicator, TEMPER_CHARGE_HEIGHT, TEMPER_CHARGE_WIDTH);
     lv_obj_add_flag(widget->charging_indicator, LV_OBJ_FLAG_HIDDEN);
 
     sys_slist_append(&widgets, &widget->node);
 
-    /* Paints the state as it is now, before any event arrives. `widget_battery_level_init`
-     * is generated by ZMK_DISPLAY_WIDGET_LISTENER: it re-runs the listener, it does
-     * not create anything — the objects were created just above. */
+    /* Paints the state as it is now, before any event arrives. Generated by
+     * ZMK_DISPLAY_WIDGET_LISTENER: it re-runs the listener, it does not create
+     * anything. */
     widget_battery_level_init();
 
     return 0;
