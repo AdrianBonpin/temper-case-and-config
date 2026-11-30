@@ -90,9 +90,9 @@
  * with their feet on one baseline. Both numbers are measured from the owner's
  * sheet, not chosen. */
 #define TEMPER_VALUE_RIGHT_X 21
-#define TEMPER_VALUE_BASELINE_Y 34   /* the owner: 3 px up */
+#define TEMPER_VALUE_BASELINE_Y 38   /* the owner: 4 px down from 34 */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP (-1)   /* the owner: 2 px tighter than the sheet */
+#define TEMPER_VALUE_GAP 0      /* the owner: digits flush, no gap at all */
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
@@ -100,7 +100,7 @@
  * It sits at the sheet's own x for it, two pixels clear of the value's last
  * column. */
 #define TEMPER_CHARGE_X 24
-#define TEMPER_CHARGE_Y 26
+#define TEMPER_CHARGE_Y 30   /* the owner: 4 px down with the value */
 #define TEMPER_CHARGE_WIDTH 5
 #define TEMPER_CHARGE_HEIGHT 8
 

@@ -94,13 +94,12 @@ static const void *bt_mark(enum temper_bt_state bt) {
     case TEMPER_BT_LINKED:
         return &temper_mark_bt;
     case TEMPER_BT_IDLE:
-        /* Stored but nothing connected: still hunting, so the split mark. The owner's
-         * rule is that the PAIRING mark means pairing and nothing else. */
-        return &temper_mark_bt_split;
     case TEMPER_BT_OPEN:
-        return &temper_mark_bt_pair;      /* advertising for a pair: the only pair case */
     default:
-        return &temper_mark_bt_split;
+        /* Two marks only, by the owner's call: the pairing mark covers every state
+         * where there is no live link. The split mark is the Peripheral half's, where
+         * it means something the Central cannot know. */
+        return &temper_mark_bt_pair;
     }
 }
 
