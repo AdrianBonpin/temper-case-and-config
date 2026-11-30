@@ -83,11 +83,10 @@ struct connection_state {
  * three belong together: the height comes from the descriptor, and the position depends
  * on it, so letting them drift apart is how the mark ends up off-panel. */
 static void place_mark(lv_obj_t *obj, const lv_image_dsc_t *img, uint8_t panel_x,
-                       uint8_t panel_y) {
+                       uint8_t panel_bottom_y) {
     lv_image_set_src(obj, img);
     lv_obj_set_size(obj, img->header.w, img->header.h);
-    lv_obj_set_pos(obj, (int32_t)TEMPER_FB_X_FOR_SPRITE(panel_y, img->header.h),
-                   (int32_t)TEMPER_FB_Y(panel_x));
+    lv_obj_set_pos(obj, (int32_t)TEMPER_FB_X(panel_bottom_y), (int32_t)TEMPER_FB_Y(panel_x));
 }
 
 static const void *bt_mark(enum temper_bt_state bt) {
@@ -95,10 +94,13 @@ static const void *bt_mark(enum temper_bt_state bt) {
     case TEMPER_BT_LINKED:
         return &temper_mark_bt;
     case TEMPER_BT_IDLE:
-        return &temper_mark_bt_pair;      /* stored but idle: same "not a live link" mark */
+        /* Stored but nothing connected: still hunting, so the split mark. The owner's
+         * rule is that the PAIRING mark means pairing and nothing else. */
+        return &temper_mark_bt_split;
     case TEMPER_BT_OPEN:
+        return &temper_mark_bt_pair;      /* advertising for a pair: the only pair case */
     default:
-        return &temper_mark_bt_pair;      /* advertising for a pair */
+        return &temper_mark_bt_split;
     }
 }
 
@@ -118,7 +120,7 @@ static void set_connection(struct temper_widget_connection *widget,
                        (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_CONN_PROFILE_Y, digit->header.w),
                        (int32_t)TEMPER_FB_Y(TEMPER_CONN_PROFILE_X));
 
-        place_mark(widget->bluetooth, bt_mark(state.bt), TEMPER_CONN_X, TEMPER_CONN_Y);
+        place_mark(widget->bluetooth, bt_mark(state.bt), TEMPER_CONN_X, TEMPER_CONN_BOTTOM_Y);
 
         lv_obj_remove_flag(widget->bluetooth, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(widget->profile, LV_OBJ_FLAG_HIDDEN);
@@ -146,7 +148,7 @@ static void set_connection(struct temper_widget_connection *widget,
          * means advertising for a pair, and anything else is a stored profile with no
          * link. Both are truthful, and both are what "nothing selected" means.
          */
-        place_mark(widget->bluetooth, bt_mark(state.bt), TEMPER_CONN_X, TEMPER_CONN_Y);
+        place_mark(widget->bluetooth, bt_mark(state.bt), TEMPER_CONN_X, TEMPER_CONN_BOTTOM_Y);
         {
             const lv_image_dsc_t *digit = temper_digit_regular[state.profile % 10];
             lv_image_set_src(widget->profile, digit);
@@ -227,7 +229,7 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     /* The rune. Its source is the open state to begin with — the same "claim the
      * least" default as get_state() — and set_connection() swaps it. */
     widget->bluetooth = lv_image_create(parent);
-    place_mark(widget->bluetooth, &temper_mark_bt_pair, TEMPER_CONN_X, TEMPER_CONN_Y);
+    place_mark(widget->bluetooth, &temper_mark_bt_split, TEMPER_CONN_X, TEMPER_CONN_BOTTOM_Y);
     lv_obj_set_size(widget->bluetooth, TEMPER_BLUETOOTH_WIDTH, TEMPER_BLUETOOTH_HEIGHT);
 
     /* The profile number beside the mark: a glyph, sized and placed when the state
@@ -237,7 +239,7 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     /* USB is a mark now, not the word: the owner drew one, and at this size a drawn
      * trident is legible where three letters were not. */
     widget->usb = lv_image_create(parent);
-    place_mark(widget->usb, &temper_mark_usb, TEMPER_CONN_X, TEMPER_CONN_Y);
+    place_mark(widget->usb, &temper_mark_usb, TEMPER_CONN_X, TEMPER_CONN_BOTTOM_Y);
 
 
     sys_slist_append(&widgets, &widget->node);
