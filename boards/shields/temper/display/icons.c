@@ -19,6 +19,20 @@
  *
  * data_size = 8 + stride * height.
  *
+ * **The stored bits are the complement of the shape**, for the same reason the
+ * Artwork data is (scripts/artwork/generate_artwork.py, pack_i1()): the panel shows a
+ * set source bit as a dark pixel, so a pixel that must appear lit is stored clear.
+ * The row comments below are the *shape* — they are what the mark looks like on the
+ * panel — and the bytes beside them are that shape inverted. Reading a byte and its
+ * comment as the same picture is the one mistake to avoid in this file; it is how
+ * the bolt and the three runes shipped inverted once, while every other pixel on the
+ * screen was correct.
+ *
+ * Unused bits in a row are cleared rather than complemented: a 5 px bolt is one byte
+ * with its low three bits zero, and a 9 px rune is two bytes with only the top bit of
+ * the second used. That keeps `stride` and `width` meaning what the descriptor says
+ * instead of leaving stray lit bits outside the mark.
+ *
  * This is the same layout, and the same initialiser, as the verified I1 sprite
  * example in .research/art/sprites.c.
  */
@@ -41,14 +55,14 @@ static const uint8_t temper_icon_charging_indicator_data[] = {
     0xff, 0xff, 0xff, 0xff,
 
     /* rows, one byte each (5 px wide, MSB first) */
-    0x10, /* ...#. */
-    0x30, /* ..##. */
-    0x60, /* .##.. */
-    0xf0, /* ####. */
-    0x10, /* ...#. */
-    0x20, /* ..#.. */
-    0x40, /* .#... */
-    0x80, /* #.... */
+    0xe8, /* ...#. */
+    0xc8, /* ..##. */
+    0x98, /* .##.. */
+    0x08, /* ####. */
+    0xe8, /* ...#. */
+    0xd8, /* ..#.. */
+    0xb8, /* .#... */
+    0x78, /* #.... */
 };
 
 const lv_image_dsc_t temper_icon_charging_indicator = {
@@ -89,17 +103,17 @@ static const uint8_t temper_icon_bluetooth_data[] = {
     0xff, 0xff, 0xff, 0xff,
 
     /* rows, two bytes each (9 px wide, MSB first) */
-    0x00, 0x00, /* ......... */
-    0x0c, 0x00, /* ....##... */
-    0x0c, 0x00, /* ....##... */
-    0x2a, 0x00, /* ..#.#.#.. */
-    0x1c, 0x00, /* ...###... */
-    0x08, 0x00, /* ....#.... */
-    0x1c, 0x00, /* ...###... */
-    0x2a, 0x00, /* ..#.#.#.. */
-    0x0c, 0x00, /* ....##... */
-    0x0c, 0x00, /* ....##... */
-    0x00, 0x00, /* ......... */
+    0xff, 0x80, /* ......... */
+    0xf3, 0x80, /* ....##... */
+    0xf3, 0x80, /* ....##... */
+    0xd5, 0x80, /* ..#.#.#.. */
+    0xe3, 0x80, /* ...###... */
+    0xf7, 0x80, /* ....#.... */
+    0xe3, 0x80, /* ...###... */
+    0xd5, 0x80, /* ..#.#.#.. */
+    0xf3, 0x80, /* ....##... */
+    0xf3, 0x80, /* ....##... */
+    0xff, 0x80, /* ......... */
 };
 
 const lv_image_dsc_t temper_icon_bluetooth = {
@@ -135,17 +149,17 @@ static const uint8_t temper_icon_bluetooth_open_data[] = {
     0xff, 0xff, 0xff, 0xff,
 
     /* rows, two bytes each (9 px wide, MSB first) */
-    0x00, 0x00, /* ......... */
-    0x0c, 0x00, /* ....##... */
-    0x00, 0x00, /* ......... */
-    0x2a, 0x00, /* ..#.#.#.. */
-    0x1c, 0x00, /* ...###... */
-    0x08, 0x00, /* ....#.... */
-    0x1c, 0x00, /* ...###... */
-    0x2a, 0x00, /* ..#.#.#.. */
-    0x00, 0x00, /* ......... */
-    0x0c, 0x00, /* ....##... */
-    0x00, 0x00, /* ......... */
+    0xff, 0x80, /* ......... */
+    0xf3, 0x80, /* ....##... */
+    0xff, 0x80, /* ......... */
+    0xd5, 0x80, /* ..#.#.#.. */
+    0xe3, 0x80, /* ...###... */
+    0xf7, 0x80, /* ....#.... */
+    0xe3, 0x80, /* ...###... */
+    0xd5, 0x80, /* ..#.#.#.. */
+    0xff, 0x80, /* ......... */
+    0xf3, 0x80, /* ....##... */
+    0xff, 0x80, /* ......... */
 };
 
 const lv_image_dsc_t temper_icon_bluetooth_open = {
@@ -177,17 +191,17 @@ static const uint8_t temper_icon_bluetooth_idle_data[] = {
     0xff, 0xff, 0xff, 0xff,
 
     /* rows, two bytes each (9 px wide, MSB first) */
-    0x00, 0x00, /* ......... */
-    0x0c, 0x00, /* ....##... */
-    0x0c, 0x00, /* ....##... */
-    0x2a, 0x00, /* ..#.#.#.. */
-    0x1c, 0x00, /* ...###... */
-    0x08, 0x00, /* ....#.... */
-    0x1c, 0x00, /* ...###... */
-    0x2a, 0x00, /* ..#.#.#.. */
-    0x0c, 0x00, /* ....##... */
-    0x0d, 0x80, /* ....##.## */
-    0x01, 0x80, /* .......## */
+    0xff, 0x80, /* ......... */
+    0xf3, 0x80, /* ....##... */
+    0xf3, 0x80, /* ....##... */
+    0xd5, 0x80, /* ..#.#.#.. */
+    0xe3, 0x80, /* ...###... */
+    0xf7, 0x80, /* ....#.... */
+    0xe3, 0x80, /* ...###... */
+    0xd5, 0x80, /* ..#.#.#.. */
+    0xf3, 0x80, /* ....##... */
+    0xf2, 0x00, /* ....##.## */
+    0xfe, 0x00, /* .......## */
 };
 
 const lv_image_dsc_t temper_icon_bluetooth_idle = {

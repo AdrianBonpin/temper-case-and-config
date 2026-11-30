@@ -22,11 +22,13 @@
  * right, and the connection indicator at the far right.
  *
  * Fifteen rows (0..14), and the number is what sets it. The percentage is drawn
- * in Montserrat 16, whose digits occupy 12 px of ink 3 px below the label's top
- * (line_height 18 - base_line 3 - box_h 12 = 3, read out of
- * lv_font_montserrat_16.c), so a label at y 0 inks rows 3..14. The icon (11 px
+ * in Montserrat 14, whose digits occupy 10 px of ink 3 px below the label's top
+ * (line_height 16 - base_line 3 - box_h 10 = 3, read out of
+ * lv_font_montserrat_14.c), so a label at y 0 inks rows 3..12. The icon (11 px
  * at y 1, rows 1..11), the bolt (8 px at y 1) and the connection mark (11 px at
- * y 0) all ink inside the same band.
+ * y 0) all ink inside the same band. Montserrat 16 was tried first and read as
+ * too heavy at 0.91 in; 14 keeps the number large enough to be the biggest thing
+ * in the strip while thinning the strokes.
  *
  * The layer name below it is unchanged and still sits in its own Montserrat 16
  * line, whose ink starts at row 17. So the strip's band and the layer name's box
@@ -98,30 +100,34 @@
 #define TEMPER_BATTERY_SEGMENT_STEP 4
 
 /* Percentage: hud3 `d.text((25, 2), "87%", font=F8)` — the same x, in
- * Montserrat 16 instead of 8.
+ * Montserrat 14 instead of 8.
  *
  * The size is the point of this Widget: at Montserrat 8 the number was 5 px of
- * ink, unreadable at 0.91 in. Montserrat 16 gives 12 px, and the label's y moves
- * from 2 to 0 so those 12 px land on rows 3..14 instead of running past the
- * strip (16 - 3 - 12 = 1 px below a label at y 0; 2 px would put the ink's last
- * row at 16).
+ * ink, unreadable at 0.91 in. Montserrat 14 gives 10 px, and the label's y moved
+ * from 2 to 0 so the ink lands on rows 3..12 rather than running past the strip
+ * (16 - 3 - 10 = 3 px below a label at y 0; at y 2 the last ink row would be 14
+ * and the box would be past the layer name's).
+ *
+ * 14 rather than 16 because 16 read as too heavy on the panel — the strokes at
+ * 12 px of ink are 2 px thick, and at 10 px they are 1..2, which is the difference
+ * between a number that looks printed and one that looks bolded. The cost is 2 px
+ * of height and 5 px of width; both are in the numbers below.
  *
  * The x stays at the mockup's 25, which is past the icon's nub at 22..23.
  *
- * Montserrat 16's advances, from lv_font_montserrat_16.c (adv_w in 1/16 px):
- * '0' 10.7, '1' 5.9 and '%' 13.5, so the widest reading "100%" advances 40.8 px
- * and 41 px covers it. That is twice the 20.3 px the same string took at
- * Montserrat 8, which is why the bolt now follows the text from a much larger x
- * and why the strip's own check against the connection indicator had to be
- * restated (status_central.c). */
+ * Montserrat 14's advances, from lv_font_montserrat_14.c (adv_w in 1/16 px):
+ * '0' 9.3, '1' 5.2 and '%' 11.8, so the widest reading "100%" advances 35.6 px
+ * and 36 px covers it. That is still 1.8x the 20.3 px the same string took at
+ * Montserrat 8, which is why the bolt follows the text from a much larger x than
+ * the mockup's 43. */
 #define TEMPER_PERCENT_X 25
 #define TEMPER_PERCENT_Y 0
-/* The widest reading is "100%" at 40.8 px of advance, rounded up. */
-#define TEMPER_PERCENT_MAX_WIDTH 41
-/* The label's box is one Montserrat 16 line (18 px) starting at y 0, so the ink
- * it draws ends on row 14 — the number below is what the Central screen checks
+/* The widest reading is "100%" at 35.6 px of advance, rounded up. */
+#define TEMPER_PERCENT_MAX_WIDTH 36
+/* The label's box is one Montserrat 14 line (16 px) starting at y 0, so the ink
+ * it draws ends on row 12 — the number below is what the Central screen checks
  * against the layer name's ink. */
-#define TEMPER_PERCENT_INK_BOTTOM 14
+#define TEMPER_PERCENT_INK_BOTTOM 12
 
 /* Charging Indicator: hud3 `bolt(d, 43, 1)`, a 5x8 bolt, i.e. beside the
  * percentage and outside the battery icon.

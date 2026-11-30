@@ -5,7 +5,7 @@
  *
  * Three things the owner reads at a glance, drawn as ordinary objects: a
  * battery icon whose fill is segmented so the outline survives at high charge,
- * the level as a percentage in Montserrat 16, and — beside the percentage, outside
+ * the level as a percentage in Montserrat 14, and — beside the percentage, outside
  * the icon — the Charging Indicator, which means USB is supplying power and
  * nothing more.
  *
@@ -75,12 +75,12 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
      * lv_text_get_width() is the graphics library's own advance sum for this font
      * and string, so this cannot drift from what the label actually draws. The font
      * is named here and at the label's creation, and those two mentions are the
-     * only place the size appears: at Montserrat 16 the widest reading is 41 px, so
-     * "87%" puts the bolt at 25 + 27 + 1 = 53 and "100%" at 25 + 41 + 1 = 67.
+     * only place the size appears: at Montserrat 14 the widest reading is 36 px, so
+     * "87%" puts the bolt at 25 + 23 + 1 = 49 and "100%" at 25 + 36 + 1 = 62.
      */
     lv_obj_set_x(widget->charging_indicator,
                  TEMPER_PERCENT_X +
-                     lv_text_get_width(text, strlen(text), &lv_font_montserrat_16, 0) +
+                     lv_text_get_width(text, strlen(text), &lv_font_montserrat_14, 0) +
                      TEMPER_CHARGING_INDICATOR_GAP);
 }
 
@@ -140,11 +140,12 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
     }
 
     /* The percentage, in the largest font this half enables: the label's box is one
-     * line of Montserrat 16 (18 px) and the digits' ink lands 3 px into it, on rows
-     * 3..14. That is the whole point of the size — at Montserrat 8 the number was 5
-     * px of ink on a 0.91 in panel. */
+     * line of Montserrat 14 (16 px) and the digits' ink lands 3 px into it, on rows
+     * 3..12. That is the whole point of the size — at Montserrat 8 the number was 5
+     * px of ink on a 0.91 in panel — and 14 rather than 16 because 16 read as too
+     * heavy. */
     widget->percent =
-        temper_mono_label(parent, &lv_font_montserrat_16, TEMPER_PERCENT_X, TEMPER_PERCENT_Y);
+        temper_mono_label(parent, &lv_font_montserrat_14, TEMPER_PERCENT_X, TEMPER_PERCENT_Y);
 
     /* The bolt. Its x is set with the text in set_percent(); its y is fixed. */
     widget->charging_indicator = lv_image_create(parent);
