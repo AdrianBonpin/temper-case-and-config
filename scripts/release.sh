@@ -39,22 +39,23 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 echo "release: $TAG from run $RUN"
-gh run download "$RUN" -D "$WORK" -q
+gh run download "$RUN" -D "$WORK"
 
-# The artifacts carry the matrix entry's name; map each to a half.
-declare -A HALF=(["LEFT"]="left" ["RIGHT"]="right" ["RESET"]="reset")
+# The artifacts carry the matrix entry's name; map each to a half. A case rather than
+# an associative array because macOS ships bash 3.2, where `declare -A` fails silently
+# and every lookup is then an unbound variable under `set -u`.
 made=()
 for f in "$WORK"/firmware/*.uf2; do
     base=$(basename "$f")
-    for key in "${!HALF[@]}"; do
-        case "$base" in
-        "$key"*)
-            out="$WORK/temper-${HALF[$key]}-${TAG}.uf2"
-            cp "$f" "$out"
-            made+=("$out")
-            ;;
-        esac
-    done
+    case "$base" in
+    LEFT*) half=left ;;
+    RIGHT*) half=right ;;
+    RESET*) half=reset ;;
+    *) continue ;;
+    esac
+    out="$WORK/temper-$half-${TAG}.uf2"
+    cp "$f" "$out"
+    made+=("$out")
 done
 
 [ ${#made[@]} -eq 3 ] || {
