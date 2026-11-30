@@ -48,7 +48,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/ble_active_profile_changed.h>
 #endif
 
-#include "../icons.h"
+#include "../marks/marks.h"
 #include "../layout.h"
 #include "connection.h"
 
@@ -82,12 +82,12 @@ struct connection_state {
 static const void *bt_mark(enum temper_bt_state bt) {
     switch (bt) {
     case TEMPER_BT_LINKED:
-        return &temper_icon_bluetooth;
+        return &temper_mark_bt;
     case TEMPER_BT_IDLE:
-        return &temper_icon_bluetooth_idle;
+        return &temper_mark_bt_pair;      /* stored but idle: same "not a live link" mark */
     case TEMPER_BT_OPEN:
     default:
-        return &temper_icon_bluetooth_open;
+        return &temper_mark_bt_pair;      /* advertising for a pair */
     }
 }
 
@@ -192,7 +192,7 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     /* The rune. Its source is the open state to begin with — the same "claim the
      * least" default as get_state() — and set_connection() swaps it. */
     widget->bluetooth = lv_image_create(parent);
-    lv_image_set_src(widget->bluetooth, &temper_icon_bluetooth_open);
+    lv_image_set_src(widget->bluetooth, &temper_mark_bt_pair);
     lv_obj_set_pos(widget->bluetooth, (int32_t)TEMPER_FB_X(TEMPER_CONN_Y),
                    (int32_t)TEMPER_FB_Y(TEMPER_CONN_X));
     lv_obj_set_size(widget->bluetooth, TEMPER_BLUETOOTH_WIDTH, TEMPER_BLUETOOTH_HEIGHT);
@@ -207,16 +207,11 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     lv_obj_set_style_text_font(widget->profile, &lv_font_montserrat_12, LV_PART_MAIN);
     lv_obj_set_style_text_color(widget->profile, lv_color_black(), LV_PART_MAIN);
 
-    /* The word, right-aligned to three pixels from the panel's edge. Aligning the
-     * object is more robust than computing the text's width: the label ends where
-     * the panel says it ends whatever the font's advances are. */
-    widget->usb = lv_label_create(parent);
-    lv_label_set_text(widget->usb, "USB");
-    lv_obj_set_style_text_font(widget->usb, &lv_font_montserrat_8, LV_PART_MAIN);
-    lv_obj_set_style_text_color(widget->usb, lv_color_black(), LV_PART_MAIN);
-    /* The word sits in the same row as the rune; it is a placeholder for the USB
-     * mark, which is blocked on an isolated sheet. */
-    lv_obj_set_pos(widget->usb, (int32_t)TEMPER_FB_X(TEMPER_CONN_Y + 8),
+    /* USB is a mark now, not the word: the owner drew one, and at this size a drawn
+     * trident is legible where three letters were not. */
+    widget->usb = lv_image_create(parent);
+    lv_image_set_src(widget->usb, &temper_mark_usb);
+    lv_obj_set_pos(widget->usb, (int32_t)TEMPER_FB_X(TEMPER_CONN_Y + 22),
                    (int32_t)TEMPER_FB_Y(TEMPER_CONN_X));
 
     sys_slist_append(&widgets, &widget->node);

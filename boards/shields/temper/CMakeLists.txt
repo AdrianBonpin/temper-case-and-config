@@ -155,10 +155,9 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
     zephyr_library_compile_definitions(TEMPER_ARTWORK_SELECTED="${TEMPER_ARTWORK}")
 
     zephyr_library_sources(display/status_peripheral.c)
-    # The Charging Indicator's bolt is the Central half's, deliberately: it is
-    # the same 5x8 mark meaning the same thing. The Bluetooth rune in the same
-    # file is unreferenced here and the linker drops it.
-    zephyr_library_sources(display/icons.c)
+    # The marks this half draws come from the generated set, which is shared by both
+    # halves; icons.c is no longer compiled into either.
+    zephyr_library_sources(display/marks/marks.c)
     zephyr_library_sources(display/widgets/reserved_corner.c)
     # This half's link to the Central: the only connection fact a Peripheral can
     # establish about itself.

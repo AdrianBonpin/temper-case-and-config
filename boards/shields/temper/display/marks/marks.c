@@ -1507,7 +1507,147 @@ const uint8_t temper_letter_advance[26] = { 15, 13, 14, 13, 12, 11, 15, 13, 4, 1
 
 const uint8_t temper_letter_foot[26] = { 14, 12, 13, 12, 11, 10, 14, 12, 2, 9, 13, 10, 14, 12, 14, 11, 14, 12, 12, 11, 11, 12, 19, 13, 13, 12 };
 
-/* The Charging Indicator: USB is supplying power. */
+/* Bluetooth: a live link. */
+static const uint8_t temper_mark_bt_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0xfd, 0xfe, 0x7f, /* ......#........##..... */
+    0xf8, 0xfc, 0x7f, /* .....###......###..... */
+    0xf8, 0x78, 0x7f, /* .....####....####..... */
+    0xfc, 0x30, 0xff, /* ......####..####...... */
+    0xfe, 0x01, 0xff, /* .......########....... */
+    0x80, 0x00, 0x03, /* .##################### */
+    0x00, 0x00, 0x03, /* ###################### */
+    0x80, 0x00, 0x03, /* .##################### */
+    0xc2, 0x01, 0x87, /* ..####.########..####. */
+    0xe0, 0x30, 0x0f, /* ...#######..########.. */
+    0xf0, 0x78, 0x1f, /* ....#####....######... */
+    0xf8, 0xfc, 0x3f, /* .....###......####.... */
+    0xfd, 0xfe, 0x7f, /* ......#........##..... */
+};
+
+const lv_image_dsc_t temper_mark_bt = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 22,
+    .header.h = 13,
+    .header.stride = 3,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 3 * 13,
+    .data = temper_mark_bt_data,
+    .reserved = NULL,
+};
+
+/* Bluetooth: advertising for a pair. */
+static const uint8_t temper_mark_bt_pair_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0xfd, 0xfe, 0x7f, /* ......#........##..... */
+    0xf8, 0xfc, 0x7f, /* .....###......###..... */
+    0xf8, 0x78, 0x7f, /* .....####....####..... */
+    0xfc, 0x30, 0xff, /* ......####..####...... */
+    0xfe, 0x01, 0xff, /* .......########....... */
+    0x80, 0x00, 0x03, /* .##################### */
+    0x00, 0x00, 0x03, /* ###################### */
+    0x80, 0x00, 0x03, /* .##################### */
+    0xc2, 0x01, 0x87, /* ..####.########..####. */
+    0xe0, 0x30, 0x0f, /* ...#######..########.. */
+    0xf0, 0x78, 0x1f, /* ....#####....######... */
+    0xf8, 0xcc, 0x3f, /* .....###..##..####.... */
+    0xfd, 0xc6, 0x7f, /* ......#...###..##..... */
+    0xff, 0xef, 0xff, /* ...........#.......... */
+    0xfe, 0x11, 0xff, /* .......####.###....... */
+    0xfe, 0x01, 0xff, /* .......########....... */
+    0xff, 0x03, 0xff, /* ........######........ */
+};
+
+const lv_image_dsc_t temper_mark_bt_pair = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 22,
+    .header.h = 17,
+    .header.stride = 3,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 3 * 17,
+    .data = temper_mark_bt_pair_data,
+    .reserved = NULL,
+};
+
+/* Searching for the other half. */
+static const uint8_t temper_mark_bt_split_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0xff, 0xc7, 0xff, /* ..........###......... */
+    0xff, 0xc7, 0xff, /* ..........###......... */
+    0xff, 0xc7, 0xff, /* ..........###......... */
+    0xfd, 0xc6, 0x7f, /* ......#...###..##..... */
+    0xf8, 0xcc, 0x7f, /* .....###..##..###..... */
+    0xf8, 0x78, 0x7f, /* .....####....####..... */
+    0xfc, 0x30, 0xff, /* ......####..####...... */
+    0xfe, 0x01, 0xff, /* .......########....... */
+    0x80, 0x00, 0x03, /* .##################### */
+    0x00, 0x00, 0x03, /* ###################### */
+    0x80, 0x00, 0x03, /* .##################### */
+    0xc2, 0x01, 0x87, /* ..####.########..####. */
+    0xe0, 0x30, 0x0f, /* ...#######..########.. */
+    0xf0, 0x78, 0x1f, /* ....#####....######... */
+    0xf8, 0xcc, 0x3f, /* .....###..##..####.... */
+    0xfd, 0xc6, 0x7f, /* ......#...###..##..... */
+    0xff, 0xc7, 0xff, /* ..........###......... */
+    0xff, 0xc7, 0xff, /* ..........###......... */
+    0xff, 0xc7, 0xff, /* ..........###......... */
+};
+
+const lv_image_dsc_t temper_mark_bt_split = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 22,
+    .header.h = 19,
+    .header.stride = 3,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 3 * 19,
+    .data = temper_mark_bt_split_data,
+    .reserved = NULL,
+};
+
+/* USB is the endpoint, trident only. */
+static const uint8_t temper_mark_usb_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0xff, 0xc7, 0xff, /* ..........###........ */
+    0xf8, 0x03, 0xff, /* .....#########....... */
+    0xf8, 0x03, 0xff, /* .....#########....... */
+    0xf1, 0xef, 0xbf, /* ....###....#.....#... */
+    0x00, 0x00, 0x0f, /* ####################. */
+    0x00, 0x00, 0x07, /* ##################### */
+    0x00, 0x00, 0x0f, /* ####################. */
+    0xff, 0x3f, 0xbf, /* ........##.......#... */
+    0xff, 0x00, 0xff, /* ........########..... */
+    0xff, 0x80, 0xff, /* .........#######..... */
+    0xff, 0xf9, 0xff, /* .............##...... */
+};
+
+const lv_image_dsc_t temper_mark_usb = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 21,
+    .header.h = 11,
+    .header.stride = 3,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 3 * 11,
+    .data = temper_mark_usb_data,
+    .reserved = NULL,
+};
+
+/* USB is supplying power. */
 static const uint8_t temper_mark_charge_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
@@ -1532,7 +1672,3 @@ const lv_image_dsc_t temper_mark_charge = {
     .data = temper_mark_charge_data,
     .reserved = NULL,
 };
-
-const uint8_t temper_mark_charge_advance = 16;
-
-const uint8_t temper_mark_charge_height = 16;
