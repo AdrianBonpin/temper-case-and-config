@@ -1,0 +1,17 @@
+{
+  "note": "Each Artwork is a set of one-bit PNGs in this directory named <name>-<frame>.png, numbered from 0 without gaps, all exactly the panel size (see display/layout.h). This file declares the ones that exist and how fast a frame sequence should step. frame_delay_ms 0 means the piece has nothing to animate. Generated firmware data and manifest.json come from scripts/artwork.sh; see README.md here.",
+  "pieces": {
+    "chocolate": {
+      "frame_delay_ms": 180
+    },
+    "dog": {
+      "frame_delay_ms": 125
+    },
+    "night_sky": {
+      "frame_delay_ms": 0
+    },
+    "rose": {
+      "frame_delay_ms": 150
+    }
+  }
+}
