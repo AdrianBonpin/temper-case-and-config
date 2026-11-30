@@ -39,7 +39,7 @@ LETTER_SHEETS = [("a-h.jpg", "ABCDEFGH"), ("i-q.jpg", "IJKLMNOPQ")]
 # letters whose sheet could not be split, exported one file per letter
 LETTER_FILES = "rstuvwxyz"
 # Digits: one sheet per weight, each a single column of ten bands.
-DIGIT_SHEETS = [("bat-num.png", "bold"), ("numbers.png", "regular")]
+DIGIT_SHEETS = [("numbers-v2.png", "bold"), ("numbers.png", "regular")]
 # The connection marks, one file per mark, each alone in frame.
 MARKS = [
     ("ble-icon.png", "temper_mark_bt", "Bluetooth: a live link."),
@@ -163,10 +163,13 @@ for fname, symbol, doc in MARKS:
 
 # The dash that stands in for a reading the firmware cannot give: one pixel tall, as
 # wide as the value face's '0', so it reads as a missing number rather than a zero.
-DASH_W = DIGITS["regular"]["0"]["w"]
-DASH = {"img": None, "w": DASH_W, "h": 1}
-_band = Image.new("L", (DASH_W, 1), 255)
-DASH["img"] = _band
+# The dash is an 8-row cell like every digit, with the line three rows down, so it sits
+# on the same baseline and reads as a missing digit rather than a floating mark.
+DASH_W, DASH_H, DASH_ROW = 4, 8, 3
+_dash = Image.new("L", (DASH_W, DASH_H), 0)
+for _x in range(DASH_W):
+    _dash.putpixel((_x, DASH_ROW), 255)
+DASH = {"img": _dash, "w": DASH_W, "h": DASH_H}
 
 missing = [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if c not in LETTERS]
 if missing:
@@ -282,7 +285,7 @@ for g in MARK_GLYPHS:
     h_parts.append(f"LV_IMAGE_DECLARE({g['symbol']});\n")
 
 c_parts.append(sprite("temper_mark_dash", DASH["img"],
-                      "No reading: one pixel tall, as wide as the value face's 0."))
+                      "No reading: an 8-row cell with a 1 px line three rows down."))
 h_parts.append("LV_IMAGE_DECLARE(temper_mark_dash);\n")
 c_parts.append(f"const uint8_t temper_mark_dash_advance = {DASH_W};\n")
 h_parts.append("extern const uint8_t temper_mark_dash_advance;\n")

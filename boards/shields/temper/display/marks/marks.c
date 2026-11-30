@@ -16,20 +16,22 @@ static const uint8_t temper_digit_bold_0_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x07, /* ##### */
-    0x17, /* ###.# */
-    0x07, /* ##### */
+    0x81, /* .######. */
+    0x00, /* ######## */
+    0x7e, /* #......# */
+    0x00, /* ######## */
+    0x81, /* .######. */
 };
 
 const lv_image_dsc_t temper_digit_bold_0 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 3,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 3,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_0_data,
     .reserved = NULL,
 };
@@ -39,19 +41,21 @@ static const uint8_t temper_digit_bold_1_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0xef, /* ...#. */
-    0x07, /* ##### */
+    0xfb, /* .....#.. */
+    0xf9, /* .....##. */
+    0x00, /* ######## */
+    0x00, /* ######## */
 };
 
 const lv_image_dsc_t temper_digit_bold_1 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 2,
+    .header.w = 8,
+    .header.h = 4,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 2,
+    .data_size = 8 + 1 * 4,
     .data = temper_digit_bold_1_data,
     .reserved = NULL,
 };
@@ -61,20 +65,22 @@ static const uint8_t temper_digit_bold_2_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x27, /* ##.## */
-    0x07, /* ##### */
-    0x47, /* #.### */
+    0x39, /* ##...##. */
+    0x18, /* ###..### */
+    0x4e, /* #.##...# */
+    0x60, /* #..##### */
+    0x71, /* #...###. */
 };
 
 const lv_image_dsc_t temper_digit_bold_2 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 3,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 3,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_2_data,
     .reserved = NULL,
 };
@@ -84,21 +90,22 @@ static const uint8_t temper_digit_bold_3_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x2f, /* ##.#. */
-    0x67, /* #..## */
-    0x47, /* #.### */
-    0x0f, /* ####. */
+    0xbd, /* .#....#. */
+    0x34, /* ##..#.## */
+    0x76, /* #...#..# */
+    0x00, /* ######## */
+    0x89, /* .###.##. */
 };
 
 const lv_image_dsc_t temper_digit_bold_3 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 4,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 4,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_3_data,
     .reserved = NULL,
 };
@@ -108,21 +115,22 @@ static const uint8_t temper_digit_bold_4_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x3f, /* ##.. */
-    0x1f, /* ###. */
-    0x0f, /* #### */
-    0x3f, /* ##.. */
+    0xc7, /* ..###... */
+    0xc3, /* ..####.. */
+    0x00, /* ######## */
+    0x00, /* ######## */
+    0xdf, /* ..#..... */
 };
 
 const lv_image_dsc_t temper_digit_bold_4 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 4,
-    .header.h = 4,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 4,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_4_data,
     .reserved = NULL,
 };
@@ -132,20 +140,22 @@ static const uint8_t temper_digit_bold_5_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x07, /* ##### */
-    0x07, /* ##### */
-    0x17, /* ###.# */
+    0x90, /* .##.#### */
+    0x10, /* ###.#### */
+    0x76, /* #...#..# */
+    0x06, /* #####..# */
+    0x86, /* .####..# */
 };
 
 const lv_image_dsc_t temper_digit_bold_5 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 3,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 3,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_5_data,
     .reserved = NULL,
 };
@@ -155,20 +165,22 @@ static const uint8_t temper_digit_bold_6_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x07, /* ##### */
-    0x07, /* ##### */
-    0x07, /* ##### */
+    0x81, /* .######. */
+    0x00, /* ######## */
+    0x76, /* #...#..# */
+    0x04, /* #####.## */
+    0x8d, /* .###..#. */
 };
 
 const lv_image_dsc_t temper_digit_bold_6 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 3,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 3,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_6_data,
     .reserved = NULL,
 };
@@ -178,21 +190,22 @@ static const uint8_t temper_digit_bold_7_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0xf7, /* ....# */
-    0x17, /* ###.# */
-    0xc7, /* ..### */
-    0xe7, /* ...## */
+    0xfe, /* .......# */
+    0x0e, /* ####...# */
+    0x02, /* ######.# */
+    0xf0, /* ....#### */
+    0xfc, /* ......## */
 };
 
 const lv_image_dsc_t temper_digit_bold_7 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 4,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 4,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_7_data,
     .reserved = NULL,
 };
@@ -202,21 +215,22 @@ static const uint8_t temper_digit_bold_8_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x8f, /* .###. */
-    0x47, /* #.### */
-    0x47, /* #.### */
-    0x8f, /* .###. */
+    0x89, /* .###.##. */
+    0x00, /* ######## */
+    0x76, /* #...#..# */
+    0x00, /* ######## */
+    0x89, /* .###.##. */
 };
 
 const lv_image_dsc_t temper_digit_bold_8 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 4,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 4,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_8_data,
     .reserved = NULL,
 };
@@ -226,32 +240,33 @@ static const uint8_t temper_digit_bold_9_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0xcf, /* ..##. */
-    0x27, /* ##.## */
-    0x27, /* ##.## */
-    0x0f, /* ####. */
+    0xb1, /* .#..###. */
+    0x20, /* ##.##### */
+    0x6e, /* #..#...# */
+    0x00, /* ######## */
+    0x81, /* .######. */
 };
 
 const lv_image_dsc_t temper_digit_bold_9 = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 5,
-    .header.h = 4,
+    .header.w = 8,
+    .header.h = 5,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 4,
+    .data_size = 8 + 1 * 5,
     .data = temper_digit_bold_9_data,
     .reserved = NULL,
 };
 
 const lv_image_dsc_t *const temper_digit_bold[10] = { &temper_digit_bold_0, &temper_digit_bold_1, &temper_digit_bold_2, &temper_digit_bold_3, &temper_digit_bold_4, &temper_digit_bold_5, &temper_digit_bold_6, &temper_digit_bold_7, &temper_digit_bold_8, &temper_digit_bold_9 };
 
-const uint8_t temper_digit_bold_advance[10] = { 3, 2, 3, 4, 4, 3, 3, 4, 4, 4 };
+const uint8_t temper_digit_bold_advance[10] = { 5, 4, 5, 5, 5, 5, 5, 5, 5, 5 };
 
-const uint8_t temper_digit_bold_foot[10] = { 4, 4, 4, 4, 3, 4, 4, 4, 4, 4 };
+const uint8_t temper_digit_bold_foot[10] = { 7, 7, 7, 7, 7, 7, 7, 7, 7, 7 };
 
-const uint8_t temper_digit_bold_height[10] = { 5, 5, 5, 5, 4, 5, 5, 5, 5, 5 };
+const uint8_t temper_digit_bold_height[10] = { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 };
 
 
 /* Digit 0, regular. */
@@ -1621,22 +1636,22 @@ const lv_image_dsc_t temper_mark_caps = {
     .reserved = NULL,
 };
 
-/* No reading: one pixel tall, as wide as the value face's 0. */
+/* No reading: an 8-row cell with a 1 px line three rows down. */
 static const uint8_t temper_mark_dash_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0x7f, /* # */
-    0x7f, /* # */
-    0x7f, /* # */
-    0x7f, /* # */
+    0xf7, /* ....#... */
+    0xf7, /* ....#... */
+    0xf7, /* ....#... */
+    0xf7, /* ....#... */
 };
 
 const lv_image_dsc_t temper_mark_dash = {
     .header.magic = LV_IMAGE_HEADER_MAGIC,
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
-    .header.w = 1,
+    .header.w = 8,
     .header.h = 4,
     .header.stride = 1,
     .header.reserved_2 = 0,
