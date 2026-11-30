@@ -4,6 +4,13 @@
  * The objects both Status Screens draw with. See mono_objects.h for what this is
  * and is not, and for why every style property that matters is stated here rather
  * than inherited from a theme this build does not have.
+ *
+ * Everything here draws in BLACK on the WHITE screen the two Status Screens state,
+ * because that is the pair this panel shows the right way round: the pipeline maps a
+ * set source bit to a dark pixel, so dark ink is what comes out lit. The reasoning,
+ * with the line of the graphics library's Zephyr glue that does it, is at the
+ * background in status_central.c. Naming these colours "lit" and "unlit" is the
+ * mistake that produced two inverted hardware builds; they are ink and paper here.
  */
 
 #include <lvgl.h>
@@ -24,7 +31,7 @@ lv_obj_t *temper_mono_filled_rect(lv_obj_t *parent, int32_t x, int32_t y, int32_
     lv_obj_set_style_pad_all(obj, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(obj, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(obj, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(obj, lv_color_black(), LV_PART_MAIN);
 
     return obj;
 }
@@ -41,7 +48,7 @@ lv_obj_t *temper_mono_outline(lv_obj_t *parent, int32_t x, int32_t y, int32_t wi
      * sits inside the object's bounds rather than around them. */
     lv_obj_set_style_bg_opa(obj, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(obj, 1, LV_PART_MAIN);
-    lv_obj_set_style_border_color(obj, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_border_color(obj, lv_color_black(), LV_PART_MAIN);
 
     return obj;
 }
@@ -51,7 +58,7 @@ lv_obj_t *temper_mono_label(lv_obj_t *parent, const lv_font_t *font, int32_t x, 
 
     lv_obj_set_pos(label, x, y);
     lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
-    lv_obj_set_style_text_color(label, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(label, lv_color_black(), LV_PART_MAIN);
 
     return label;
 }

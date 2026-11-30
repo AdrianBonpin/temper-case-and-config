@@ -68,6 +68,18 @@ int temper_widget_peripheral_link_create(struct temper_widget_peripheral_link *w
                                          lv_obj_t *parent) {
     widget->mark = lv_image_create(parent);
 
+    /*
+     * A failed allocation here is the pool being short, and the graphics library
+     * reports it by returning NULL rather than by complaining. Every call below
+     * dereferences the object, so without this the Peripheral half faults while its
+     * Status Screen is being built — which does not look like a short pool, it looks
+     * like a dead half and a panel showing the controller's power-on noise. Draw
+     * nothing instead, and leave the half running.
+     */
+    if (widget->mark == NULL) {
+        return -ENOMEM;
+    }
+
     /* The hollow state to begin with, which is what a half that has just booted is:
      * nothing is linked yet, and the first event corrects it. Claiming a link
      * before one exists is the one wrong answer that looks like a working

@@ -203,7 +203,7 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     widget->profile = lv_label_create(parent);
     lv_obj_set_pos(widget->profile, TEMPER_BLUETOOTH_PROFILE_X, TEMPER_BLUETOOTH_PROFILE_Y);
     lv_obj_set_style_text_font(widget->profile, &lv_font_montserrat_12, LV_PART_MAIN);
-    lv_obj_set_style_text_color(widget->profile, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(widget->profile, lv_color_black(), LV_PART_MAIN);
 
     /* The word, right-aligned to three pixels from the panel's edge. Aligning the
      * object is more robust than computing the text's width: the label ends where
@@ -211,7 +211,7 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     widget->usb = lv_label_create(parent);
     lv_label_set_text(widget->usb, "USB");
     lv_obj_set_style_text_font(widget->usb, &lv_font_montserrat_8, LV_PART_MAIN);
-    lv_obj_set_style_text_color(widget->usb, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(widget->usb, lv_color_black(), LV_PART_MAIN);
     lv_obj_align(widget->usb, LV_ALIGN_TOP_RIGHT, -TEMPER_USB_RIGHT_INSET, TEMPER_USB_Y);
 
     sys_slist_append(&widgets, &widget->node);

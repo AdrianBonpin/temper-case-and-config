@@ -67,7 +67,14 @@ endchoice
 # firmware ran with.
 config LV_Z_MEM_POOL_SIZE
     default 8192 if ZMK_SPLIT_ROLE_CENTRAL
-    default 4096
+    # The Peripheral half was 4096 for a screen of ten objects. It is 8192 now that
+    # the reserved corner carries this half's link mark as an eleventh, because a
+    # short pool does not fail a build or a log line: lv_image_create() returns NULL
+    # and the next call that dereferences it faults, so the half boot-loops and the
+    # panel shows the controller's power-on noise. That is exactly what the first
+    # build with the link mark did. The 4 KB is nothing against the 256 KB this part
+    # has — the Peripheral half was at 17.7 % with it.
+    default 8192
 
 config ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE
     default 3072

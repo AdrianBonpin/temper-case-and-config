@@ -34,18 +34,22 @@
  * which is the whole of the display code an animated piece needs, and needs no
  * change to gain a fifth piece.
  *
- * The whole screen is ten objects — the screen, the Artwork, the corner's box,
- * the battery outline, its nub, three Segments, the percentage label and the
- * bolt — whether the piece animates or not, and they all come out of
- * CONFIG_LV_Z_MEM_POOL_SIZE, which is 4096 B on this half (Kconfig.defconfig).
+ * The whole screen is eleven objects — the screen, the Artwork, the corner's box,
+ * the battery outline, its nub, three Segments, the percentage label, the bolt and
+ * the link mark — whether the piece animates or not, and they all come out of
+ * CONFIG_LV_Z_MEM_POOL_SIZE, which is 8192 B on this half (Kconfig.defconfig). It
+ * was 4096 B for ten objects, and the eleventh did not fit: see the note on that
+ * setting, which is where the boot loop and the noise on the panel came from.
  * Nothing here allocates a frame buffer: the picture is not 4 KB of render
  * buffer, it is 520 bytes of flash per frame, and the two-artwork build has the
  * same RAM figure either way. What animation *does* add to the pool is a larger
  * object and one entry in the graphics library's animation list — the numbers
- * are at create_artwork() — and a static piece pays neither. Whether 4096 B
- * covers ten objects and their styles is not something a build can answer (the
- * object size is private to the library), so it is part of the on-device
- * inspection (spec S4), and the fix, if it is short, is that one Kconfig line.
+ * are at create_artwork() — and a static piece pays neither. Whether the pool
+ * covers the objects and their styles is not something a build can answer (the
+ * object size is private to the library), and the answer this hardware gave was
+ * no: 4096 B did not cover eleven, and the failure is a fault rather than a
+ * message. Hence 8192, and hence the null checks below — a screen that is short of
+ * pool should draw less, not reset the half.
  */
 
 #include <lvgl.h>
@@ -156,7 +160,7 @@ static struct temper_widget_peripheral_link peripheral_link_widget;
  * stepping code, no frame index and no callback — there is nothing here that
  * could disagree with `temper_artwork`.
  *
- * Pool cost, for the 4096 B budget, measured with the library's own structures
+ * Pool cost, for the pool budget, measured with the library's own structures
  * compiled for this image: an animimg object is 196 B where a plain image object
  * is 92 B (it carries an `lv_anim_t`, the source pointer and the picture count on
  * top of the `lv_image_t`), and starting it copies that `lv_anim_t` into the
@@ -224,6 +228,15 @@ static lv_obj_t *create_artwork(lv_obj_t *parent) {
         lv_image_set_src(artwork, temper_artwork.frames[0]);
     }
 
+    /*
+     * NULL is the pool being short, and the graphics library says so by returning it.
+     * Everything below would dereference it, so return early rather than fault: a
+     * half with no picture still types and still reports its battery.
+     */
+    if (artwork == NULL) {
+        return NULL;
+    }
+
     lv_obj_set_pos(artwork, 0, 0);
     /* The image sizes itself from its source, which is the panel; stating the
      * size as well is what makes "the picture fills the panel" a property of
@@ -247,13 +260,19 @@ lv_obj_t *zmk_display_status_screen(void) {
      * frame start from a known colour, and it is the colour the corner's box is
      * filled with, so the picture, the background and the corner all agree.
      *
+     * White, with the corner drawing in black, because this panel shows a set source
+     * bit as a dark pixel — the long form of that is at the same setting in
+     * status_central.c, and the short form is that a light background with dark ink
+     * is what makes the panel show a dark background with lit ink. The Artwork's data
+     * is stored inverted for the same reason (generate_artwork.py, pack_i1()).
+     *
      * (The *colour* defaults to white — lv_style_prop_get_default() returns white
      * for LV_STYLE_BG_COLOR — but LV_STYLE_BG_OPA is not in that function's
      * LV_OPA_COVER list, so the opacity defaults to LV_OPA_TRANSP and the white
      * default is inert until an opacity is set. Both are therefore set.)
      */
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen, lv_color_white(), LV_PART_MAIN);
 
     /*
      * The Artwork: one object at the panel's origin, its source the build-selected
