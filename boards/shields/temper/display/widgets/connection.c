@@ -108,8 +108,16 @@ static void set_connection(struct temper_widget_connection *widget,
     case ZMK_TRANSPORT_BLE: {
         char text[PROFILE_TEXT_SIZE];
 
-        snprintf(text, sizeof(text), "%u", (unsigned int)state.profile);
-        lv_label_set_text(widget->profile, text);
+        /* The profile number is a glyph from the regular face, not text: the value
+         * beside it is drawn from the bold face, and a Montserrat label between two
+         * bitmaps reads as a third style. */
+        const lv_image_dsc_t *digit = temper_digit_regular[state.profile % 10];
+        lv_image_set_src(widget->profile, digit);
+        lv_obj_set_size(widget->profile, digit->header.w, digit->header.h);
+        lv_obj_set_pos(widget->profile,
+                       (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_CONN_PROFILE_Y, digit->header.w),
+                       (int32_t)TEMPER_FB_Y(TEMPER_CONN_PROFILE_X));
+
         place_mark(widget->bluetooth, bt_mark(state.bt), TEMPER_CONN_X, TEMPER_CONN_Y);
 
         lv_obj_remove_flag(widget->bluetooth, LV_OBJ_FLAG_HIDDEN);
@@ -206,15 +214,9 @@ int temper_widget_connection_create(struct temper_widget_connection *widget, lv_
     place_mark(widget->bluetooth, &temper_mark_bt_pair, TEMPER_CONN_X, TEMPER_CONN_Y);
     lv_obj_set_size(widget->bluetooth, TEMPER_BLUETOOTH_WIDTH, TEMPER_BLUETOOTH_HEIGHT);
 
-    /* The profile number beside it, in the 12 px font the mockup uses for the
-     * digit. Montserrat 12 is already enabled by ZMK's small-font default; it is
-     * also stated in temper_left.conf so this dependency is not a consequence of
-     * a symbol that is there for another reason. */
-    widget->profile = lv_label_create(parent);
-    lv_obj_set_pos(widget->profile, (int32_t)TEMPER_FB_X(TEMPER_CONN_PROFILE_Y),
-                   (int32_t)TEMPER_FB_Y(TEMPER_CONN_PROFILE_X));
-    lv_obj_set_style_text_font(widget->profile, &lv_font_montserrat_12, LV_PART_MAIN);
-    lv_obj_set_style_text_color(widget->profile, lv_color_black(), LV_PART_MAIN);
+    /* The profile number beside the mark: a glyph, sized and placed when the state
+     * arrives, because its height differs per digit. */
+    widget->profile = lv_image_create(parent);
 
     /* USB is a mark now, not the word: the owner drew one, and at this size a drawn
      * trident is legible where three letters were not. */
