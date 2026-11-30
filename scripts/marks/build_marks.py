@@ -41,11 +41,11 @@ LETTER_FILES = "rstuvwxyz"
 DIGIT_SHEET = "digits.jpg"
 # The connection marks, one file per mark, each alone in frame.
 MARKS = [
-    ("ble-icon.jpg", "temper_mark_bt", "Bluetooth: a live link."),
-    ("ble-pair-icon.jpg", "temper_mark_bt_pair", "Bluetooth: advertising for a pair."),
-    ("ble-split-icon.jpg", "temper_mark_bt_split", "Searching for the other half."),
-    ("usb-icon.jpg", "temper_mark_usb", "USB is the endpoint, trident only."),
-    ("charging-indicator-icon.jpg", "temper_mark_charge", "USB is supplying power."),
+    ("ble-icon.png", "temper_mark_bt", "Bluetooth: a live link."),
+    ("ble-pair-icon.png", "temper_mark_bt_pair", "Bluetooth: advertising for a pair."),
+    ("ble-split-icon.png", "temper_mark_bt_split", "Searching for the other half."),
+    ("usb-icon.png", "temper_mark_usb", "USB is the endpoint, trident only."),
+    ("charging-icon.png", "temper_mark_charge", "USB is supplying power."),
 ]
 
 # The Charging Indicator, sliced from the owner's own mockup. It is the one mark that

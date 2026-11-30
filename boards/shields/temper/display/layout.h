@@ -101,8 +101,8 @@
  * column. */
 #define TEMPER_CHARGE_X 24
 #define TEMPER_CHARGE_Y 26
-#define TEMPER_CHARGE_WIDTH 6
-#define TEMPER_CHARGE_HEIGHT 16
+#define TEMPER_CHARGE_WIDTH 5
+#define TEMPER_CHARGE_HEIGHT 8
 
 /* The layer name: letters in the bold face, stacked down the panel, bottom-anchored
  * at the owner's row, shifted right by their offset, five letters at most. */
