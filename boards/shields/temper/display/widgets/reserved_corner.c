@@ -147,7 +147,7 @@ int temper_widget_reserved_corner_create(struct temper_widget_reserved_corner *w
     lv_obj_set_style_pad_all(widget->box, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(widget->box, 0, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(widget->box, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(widget->box, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(widget->box, lv_color_white(), LV_PART_MAIN);
     lv_obj_remove_flag(widget->box, LV_OBJ_FLAG_SCROLLABLE);
 
     /* The icon: a 1 px outline inside the object's own bounds, so a 15x9 object

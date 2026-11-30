@@ -186,14 +186,33 @@ def pixels_of(frame: Image.Image, panel: Panel) -> bytes:
 
 
 def pack_i1(pixels: bytes, panel: Panel) -> bytes:
-    """Pack one frame's pixels as LVGL I1: palette, then MSB-first rows at the stride."""
+    """Pack one frame's pixels as LVGL I1: palette, then MSB-first rows at the stride.
+
+    **The packed bit is the complement of the sprite pixel**, and that is the whole
+    of the reason it is written this way rather than the obvious way round.
+
+    The panel's pipeline maps a *set* source bit to a *dark* pixel. Zephyr's LVGL
+    glue is where that happens: `lvgl_transform_buffer()` in
+    zephyr/modules/lvgl/lvgl_display_mono.c starts the destination at 0xFF for
+    PIXEL_FORMAT_MONO01 and calls `set_px_at_pos()` — which *clears* the bit — for
+    every **lit** source pixel, so a lit pixel arrives at the SSD1306 as a 0 and
+    that controller displays a 0 as off. This is not a defect in that glue: it is
+    why LVGL's own defaults are black ink on a white background, and why the
+    display code in this repository states a white background and draws in black.
+
+    So a sprite pixel that should end up **lit on the panel** has to be stored
+    **clear**, and the background stored set. `check_generated.decode_pixels()`
+    complements on the way back, which keeps the manifest, the digests, the lit
+    bounding box and the reserved-corner check all in sprite space — the space the
+    masters are drawn in.
+    """
     width = panel["width"]
     stride = panel["stride"]
     packed = bytearray(panel["palette"])
     for y in range(panel["height"]):
         row = bytearray(stride)
         for x in range(width):
-            if pixels[y * width + x]:
+            if not pixels[y * width + x]:
                 row[x // 8] |= 0x80 >> (x % 8)
         packed.extend(row)
     return bytes(packed)

@@ -85,7 +85,7 @@ int temper_widget_layer_name_create(struct temper_widget_layer_name *widget, lv_
      * (app/src/display/main.c). A label with no theme and no local colour draws
      * with the style default, which is black — and on a one-bit panel black is an
      * unlit pixel, so the name would be drawn and not be visible. */
-    lv_obj_set_style_text_color(widget->obj, lv_color_white(), LV_PART_MAIN);
+    lv_obj_set_style_text_color(widget->obj, lv_color_black(), LV_PART_MAIN);
 
     lv_obj_set_style_text_align(widget->obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_set_width(widget->obj, TEMPER_PANEL_WIDTH);

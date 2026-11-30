@@ -501,19 +501,32 @@ connected, so the Central half must not be written as if there were. The corner 
 to 56 px to hold that 9x11 mark, which narrows every Artwork by the same 10 px — the generator reads
 the rectangle out of `layout.h`, so the regeneration and the clearing moved together.
 
-### Polarity: lit pixels are the content, and the panel is not inverted
+### Polarity: light background, dark ink — and why that is the way round it looks
 
-Both Status Screens state an opaque **black** screen background and every Widget draws in white. On
-this panel that means an unlit background and lit content, which is what the `0xA7`-free
-`ssd1306` node in `temper.dtsi` produces.
+**Every screen states a WHITE background and every Widget draws in BLACK. Do not "fix" that.** It is
+what makes the panel show a dark background with lit ink, and reversing it is what produced two
+inverted hardware builds.
 
-**Do not add `inversion-on` to that node.** It makes the driver send
-`SSD1306_SET_REVERSE_DISPLAY` at init and inverts the whole panel: a pixel the buffer marks lit is
-displayed dark, so every screen becomes dark-on-lit and every Artwork becomes a filled block rather
-than a picture. It was in this tree before the display stack was replaced (commit `5e74b90`) and
-belonged to the retired `zmk-nice-oled` module, which painted light backgrounds and dark ink and
-needed it to look right. It is one inversion too many for this firmware. The rest of the panel node
-(`segment-remap`, `com-invdir`, `com-sequential`, `prechargep`) is scan geometry and is unrelated.
+The pipeline maps a *set* source bit to a *dark* pixel. `lvgl_transform_buffer()` in
+zephyr/modules/lvgl/lvgl_display_mono.c starts the destination at `0xFF` for `PIXEL_FORMAT_MONO01` and
+calls `set_px_at_pos()` — which *clears* the bit — for every **lit** source pixel, so a lit pixel
+reaches the SSD1306 as a `0`, and that controller shows a `0` as off. The other format is no escape:
+the ssd1306 driver's `set_pixel_format()` sends `SSD1306_SET_REVERSE_DISPLAY` along with `MONO10`, so
+both settings invert exactly once and cancel out. That is why `inversion-on` in the panel node changes
+nothing observable, and it is coupled — `inversion_on` is what selects `MONO10` — so the devicetree
+cannot express "reverse the data but not the panel".
+
+Two consequences, and both are load-bearing:
+
+1. **The screens and Widgets draw black ink on white.** Naming those colours "lit" and "unlit" is the
+   mistake to avoid; they are ink and paper.
+2. **The committed Artwork data is stored inverted** — a sprite pixel that must appear lit is stored
+   clear. `generate_artwork.pack_i1()` complements on emit and `check_generated.decode_pixels()`
+   complements on decode, so the manifest, the digests, the lit bounding box and the reserved-corner
+   check all stay in sprite space, which is the space the masters are drawn in.
+
+The `inversion-on` property is not in the `ssd1306` node, and adding it back without inverting both of
+the above is a no-op; adding it back *and* inverting the drawing inverts everything again.
 
 The Charging Indicator means **USB is supplying power and nothing more**: the hardware has no
 charge-status pin, so it cannot report charge current or completion, and no wording here may imply

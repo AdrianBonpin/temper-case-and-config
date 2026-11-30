@@ -168,12 +168,22 @@ class Problem(list):
 
 
 def decode_pixels(pixels: bytes, width: int, height: int, stride: int) -> bytes:
-    """Unpack I1 pixels the way the panel's flush path does.
+    """Unpack I1 pixels, and complement them, giving the sprite the data was made from.
 
     zephyr/modules/lvgl/lvgl_display_mono.c reads bit `x` of row `y` as
     `(row[x / 8] >> (7 - (x % 8))) & 1`, so the leftmost pixel of a row is the
     most significant bit of its first byte. One output byte per pixel, 0 or 1,
     which is the representation the manifest hashes.
+
+    The complement is the other half of what the generator does, and both halves
+    exist for the same reason: the panel's pipeline shows a *set* source bit as a
+    *dark* pixel (see `generate_artwork.pack_i1`, which cites the line in the glue
+    that does it), so the committed bits are stored inverted and a lit sprite pixel
+    is stored clear. Decoding therefore has to invert again to recover the sprite.
+
+    Everything downstream — the digests, the lit bounding box, the reserved-corner
+    check — is then in sprite space, which is the space the masters are drawn in, so
+    none of it had to learn about the inversion.
     """
     out = bytearray(width * height)
     for y in range(height):
@@ -181,7 +191,7 @@ def decode_pixels(pixels: bytes, width: int, height: int, stride: int) -> bytes:
         if len(row) < stride:
             raise ValueError(f"row {y} is {len(row)} bytes, stride is {stride}")
         for x in range(width):
-            out[y * width + x] = (row[x // 8] >> (7 - (x % 8))) & 1
+            out[y * width + x] = 1 - ((row[x // 8] >> (7 - (x % 8))) & 1)
     return bytes(out)
 
 

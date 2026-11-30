@@ -100,8 +100,20 @@ lv_obj_t *zmk_display_status_screen(void) {
      * clean slate. Stating an opaque background makes every frame start from a
      * known colour.
      *
-     * The colour is black because on this panel a lit pixel is what white means,
-     * so an unlit background is the dark one and the Widgets draw in white.
+     * The colour is WHITE, and every Widget draws in BLACK. That is not an aesthetic
+     * choice, it is what this panel's pipeline requires, and getting it backwards is
+     * what made the first hardware builds look inverted.
+     *
+     * The panel shows a *set* source bit as a *dark* pixel. Zephyr's LVGL glue does
+     * that: lvgl_transform_buffer() in zephyr/modules/lvgl/lvgl_display_mono.c starts
+     * the destination at 0xFF and calls set_px_at_pos() — which clears the bit — for
+     * every lit source pixel, so lit arrives at the SSD1306 as a 0, and a 0 is off.
+     * The same is true of the other pixel format the ssd1306 driver offers: its
+     * set_pixel_format() sends SSD1306_SET_REVERSE_DISPLAY along with MONO10, so both
+     * settings invert once each and neither is a way out. That is why this firmware
+     * states a light background with dark ink, which is also what the graphics
+     * library's own defaults do, and why the Artwork data is stored inverted
+     * (scripts/artwork/generate_artwork.py, pack_i1()).
      *
      * (Note for anyone reading the library: the *colour* defaults to white —
      * lv_style_prop_get_default() in src/misc/lv_style.c returns white for
@@ -111,7 +123,7 @@ lv_obj_t *zmk_display_status_screen(void) {
      * here, and neither is redundant.)
      */
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(screen, lv_color_black(), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen, lv_color_white(), LV_PART_MAIN);
 
     /* The strip, across the top. Each Widget places its own objects in panel
      * coordinates. */
