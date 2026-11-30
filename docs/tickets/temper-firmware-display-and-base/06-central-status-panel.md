@@ -16,9 +16,9 @@ All of it live as you use the keyboard.
 - **Physical typing test** — catches whether the Charging Indicator and connection indicator track
   reality, and whether the layer name follows the layer you are actually on. Misses rendering faults.
 
-- [x] Battery level is shown as both a Segmented Fill icon and a percentage.
+- [ ] Battery level is shown as both a Segmented Fill icon and a percentage.
 - [ ] The Segmented Fill keeps the battery outline legible at high charge.
-- [x] The Charging Indicator appears beside the percentage, not inside the battery icon.
+- [ ] The Charging Indicator appears beside the percentage, not inside the battery icon.
 - [x] The Charging Indicator means USB power present and does not imply charge current or completion.
 - [x] The connection indicator shows Bluetooth with its profile number when on Bluetooth.
 - [x] The connection indicator shows the word for USB when on USB.
@@ -27,10 +27,25 @@ All of it live as you use the keyboard.
 - [ ] Unplugging and replugging the cable changes the Charging Indicator.
 - [ ] The panel is legible at the real panel size, judged on hardware rather than on a scaled preview.
 
-**Deferred:** five criteria are unticked, and all five are hardware. Two were always open — what a
-cable does to the Charging Indicator, and whether 8 px Montserrat is legible on a 128x32 OLED at
-arm's length. Three more are behavioural and are recorded here rather than claimed:
+**Deferred:** seven criteria are unticked, and all seven are statements about what the panel shows.
+Two were always open — what a cable does to the Charging Indicator, and whether 8 px Montserrat is
+legible on a 128x32 OLED at arm's length. Three more were recorded here when the ticket was
+integrated. The last two (*the battery as an icon and a number*, *the indicator beside the number and
+not inside the icon*) were unticked by the review pass under the spec's own test — a passing build
+says the firmware compiles, and says nothing about whether the display shows the right thing:
 
+- *Battery level is shown as both a Segmented Fill icon and a percentage.* The mechanism is all
+  present: `widgets/battery_level.c` creates the icon — outline, nub, and
+  `TEMPER_BATTERY_SEGMENT_COUNT` (4) segment objects — plus a label, positions all of them from
+  `display/layout.h`, and each repaint lights `(percent * segments + 50) / 100` of the segments and
+  writes the number. What no build can check is that the resulting picture reads as a battery with a
+  fill and a number.
+- *The Charging Indicator appears beside the percentage, not inside the battery icon.* Arithmetic, not
+  observation: the outline is 19x11 at (2,1), so its right edge is x 20; the percentage label starts
+  at x 25 (`TEMPER_PERCENT_X`); and the bolt (5x8) is a sibling placed at
+  `TEMPER_PERCENT_X + lv_text_get_width("87%") + 1` = 43 — the library's own advance sum, so it stays
+  beside the number at "100%" too (x 46) instead of under the '%'. A build shows the objects and their
+  positions; that the drawn strip reads that way is the panel's business.
 - *The Segmented Fill keeps the battery outline legible at high charge.* Judged on arithmetic only:
   at 100 % the four blocks occupy x 3..5, 7..9, 11..13, 15..17 on rows 3..9, so the outline's right
   stroke at x 20 leaves x 18..19 clear, the top and bottom strokes at y 1 and y 11 have rows 2 and 10

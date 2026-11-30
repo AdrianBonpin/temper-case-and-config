@@ -107,6 +107,12 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
     # that corrupted or hand-edited image data fails the build instead of
     # reaching a panel. It needs nothing but Python, which Zephyr has already
     # found by the time this file is read.
+    #
+    # It is given display/layout.h as well, because the corner the data was
+    # cleared with and the panel it was packed for are recorded in the manifest
+    # and nothing else in a build compares them with the header the firmware
+    # draws from. Moving TEMPER_CORNER_* and not regenerating would otherwise
+    # pass here while re-verifying the old rectangle.
     if(NOT Python3_EXECUTABLE)
       message(FATAL_ERROR
         "No Python interpreter: the Artwork data cannot be verified before it is "
@@ -118,6 +124,7 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
               ${CMAKE_CURRENT_LIST_DIR}/../../../scripts/artwork/check_generated.py
               --manifest ${CMAKE_CURRENT_LIST_DIR}/art/manifest.json
               --out ${TEMPER_ART_DIR}
+              --layout ${CMAKE_CURRENT_LIST_DIR}/display/layout.h
               --quiet
       RESULT_VARIABLE TEMPER_ARTWORK_CHECK_RESULT
       OUTPUT_VARIABLE TEMPER_ARTWORK_CHECK_OUTPUT
@@ -128,9 +135,14 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
         "a corrupted picture:\n${TEMPER_ARTWORK_CHECK_ERROR}${TEMPER_ARTWORK_CHECK_OUTPUT}")
     endif()
 
-    # What the C sources see: the selected name. display/artwork.h refuses to
-    # compile without it, so a hand-run build that never reached this file fails
-    # loudly instead of drawing nothing.
+    # What the C sources see: **the definition itself is the signal, and its value
+    # is not read.** display/artwork.h refuses to compile when the macro is absent,
+    # so a hand-run build that never reached this file fails loudly instead of
+    # drawing nothing; nothing anywhere tests the value. It carries the selected
+    # name anyway because a definition that said nothing would be a worse thing to
+    # read in a build log, and because a string literal used nowhere in the sources
+    # reaches no object file — the preprocessor drops it, so it costs no flash and
+    # needs no list of pieces maintained here.
     #
     # Deliberately one definition and not one per piece: nothing reads a
     # `TEMPER_ARTWORK_<NAME>` switch, and a build that had one would invite a

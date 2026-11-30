@@ -24,13 +24,30 @@ For every Artwork named in `boards/shields/temper/art/manifest.json`:
   percentage and Charging Indicator (`display/layout.h`), and the Artwork is not
   allowed to use it; the generator clears it out of every frame before packing,
   and this is the check that a committed or hand-edited file cannot put the
-  overlap back.
+  overlap back;
+* the corner the manifest records — the one the generator actually cleared — is
+  still the corner `display/layout.h` declares, and so is the panel size. This
+  is what makes a moved corner or a resized panel a build failure until the
+  data is regenerated, instead of a build that re-verifies yesterday's
+  rectangle and passes with Artwork back inside the region the panel now
+  reserves;
+* each frame's committed master PNG, decoded and cleared the way the generator
+  cleared it, still hashes to the digest in the manifest. The digest above is
+  taken over the *cleared* pixels, so on its own it cannot see a master that
+  changed: it agrees with data generated from the old master. Decoding the
+  master here is what makes "a master edited without a regenerate" a build
+  failure rather than a change nothing notices until someone runs
+  `scripts/artwork.sh`. The one edit this cannot see is one confined to the
+  reserved corner, because the digest is over the region *after* the corner is
+  cleared — and that edit cannot reach the panel either, since the generator
+  clears the same rectangle out of the data whatever the master holds there.
 
 So a byte changed in the committed data — a wrong stride, a shifted row, a
 flipped pixel, a truncated array — is a build failure rather than a corrupted
-picture on the panel. What it cannot see is whether the *source* sprite is the
-picture the owner wanted: that is the generator's round trip and, in the end,
-the on-device inspection (spec S4).
+picture on the panel, and so is a master changed without a regenerate, in every
+region the panel draws. What it cannot see is whether the sprite is the picture
+the owner wanted: that is the generator's summary, the masters themselves and,
+in the end, the on-device inspection (spec S4).
 
 It also checks the two numbers an animation is built from, because since ticket
 08 a piece with more than one frame is drawn by a frame sequence whose *duration*
@@ -53,12 +70,16 @@ import argparse
 import hashlib
 import json
 import re
+import struct
 import sys
+import zlib
 from pathlib import Path
+from typing import TypedDict
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ART_DIR = REPO_ROOT / "boards/shields/temper/art"
 OUT_DIR = REPO_ROOT / "boards/shields/temper/display/art"
+LAYOUT_H = REPO_ROOT / "boards/shields/temper/display/layout.h"
 
 # The two numbers a descriptor has to state for an I1 image, from
 # modules/lib/gui/lvgl/src/draw/lv_image_dsc.h and src/misc/lv_color.h. The
@@ -86,6 +107,57 @@ _FRAMES_RE = re.compile(
 _SELECTED_RE = re.compile(r"const struct temper_artwork\s+temper_artwork\s*=\s*\{(.*?)\};", re.S)
 _BYTE_RE = re.compile(r"0x([0-9a-fA-F]{2})")
 _FIELD_RE = re.compile(r"\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*=\s*([^,]+?)\s*(?=,|\Z)", re.S)
+# The form generate_artwork.read_panel() reads: an object-like #define with an
+# integer value. Kept the same so the two cannot disagree about what a geometry
+# declare looks like.
+_DEFINE_RE = re.compile(r"^#define\s+(?P<name>TEMPER_[A-Z0-9_]+)\s+(?P<value>\d+)\s*$", re.M)
+
+# The six numbers this check needs from display/layout.h: the panel's size and the
+# reserved corner. That header is the authority for both — it is what the firmware
+# draws from, and it is what generate_artwork.read_panel() parses when it writes
+# the manifest — so a missing one is a failure rather than a default.
+_GEOMETRY_DEFINES = (
+    "TEMPER_PANEL_WIDTH",
+    "TEMPER_PANEL_HEIGHT",
+    "TEMPER_CORNER_X",
+    "TEMPER_CORNER_Y",
+    "TEMPER_CORNER_WIDTH",
+    "TEMPER_CORNER_HEIGHT",
+)
+
+
+class GeometryError(Exception):
+    """display/layout.h could not be read as the geometry declarations."""
+
+
+# The geometry in the shapes both scripts pass it around in. TypedDict and not a
+# NamedTuple or a dataclass because these two objects are also the manifest's
+# `panel` and `reserved_corner`: a mapping is what json.dumps() writes and
+# json.loads() returns, so naming the keys costs nothing at either end, while a
+# tuple type would need marshalling on the way into the manifest and out of it
+# and would no longer be the thing the committed file records.
+class Corner(TypedDict):
+    """The Peripheral half's reserved corner, in panel pixels (display/layout.h)."""
+
+    x: int
+    y: int
+    width: int
+    height: int
+
+
+class Geometry(TypedDict):
+    """A panel and the corner it reserves, as display/layout.h declares them."""
+
+    width: int
+    height: int
+    corner: Corner
+
+
+class Panel(Geometry):
+    """A Geometry plus the two panel facts a frame cannot be packed without."""
+
+    stride: int
+    palette: list[int]
 
 
 class Problem(list):
@@ -117,7 +189,172 @@ def pixel_digest(pixels: bytes) -> str:
     return hashlib.sha256(pixels).hexdigest()
 
 
-def lit_in_corner(pixels: bytes, width: int, corner: dict) -> tuple[int, int] | None:
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+# What the masters are, and the only form this decoder reads: the one Pillow
+# writes for a mode "1" image, which is the mode the generator accepts.
+_MASTER_FORM = "1-bit greyscale, non-interlaced"
+
+
+def _paeth(left: int, above: int, upper_left: int) -> int:
+    estimate = left + above - upper_left
+    to_left, to_above, to_upper_left = (abs(estimate - left), abs(estimate - above),
+                                       abs(estimate - upper_left))
+    if to_left <= to_above and to_left <= to_upper_left:
+        return left
+    if to_above <= to_upper_left:
+        return above
+    return upper_left
+
+
+def decode_master_png(data: bytes) -> tuple[bytes, int, int]:
+    """One committed master PNG as one byte per pixel, 0 or 1, row-major.
+
+    The same representation `decode_pixels()` produces for the emitted data and the
+    same one the manifest hashes, so a master and the C generated from it can be
+    compared without going through an image library.
+
+    Standard library only — `zlib` for the compressed image data, `struct` for the
+    chunk headers — because this runs at configure time in a build container with
+    nothing else. The masters are the simplest PNG that exists (bit depth 1,
+    colour type 0, no interlace: 128 pixels in 16 bytes, 32 rows), so this is a
+    chunk walk, PNG's five row filters and a bit unpack, not a general decoder.
+    Anything else is refused rather than half-read, and the message says what the
+    masters have to be.
+    """
+    if data[:len(_PNG_SIGNATURE)] != _PNG_SIGNATURE:
+        raise ValueError("is not a PNG")
+    offset = len(_PNG_SIGNATURE)
+    header = None
+    compressed = bytearray()
+    while offset + 8 <= len(data):
+        length, kind = struct.unpack(">I4s", data[offset:offset + 8])
+        body = data[offset + 8:offset + 8 + length]
+        if len(body) != length:
+            raise ValueError(f"chunk {kind.decode('latin-1')} is truncated")
+        offset += 12 + length
+        if kind == b"IHDR":
+            header = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            compressed += body
+        elif kind == b"IEND":
+            break
+    if header is None:
+        raise ValueError("has no IHDR")
+    width, height, depth, colour, compression, filter_method, interlace = header
+    if (depth, colour, interlace) != (1, 0, 0):
+        raise ValueError(f"is {depth}-bit colour type {colour}, interlace {interlace}; "
+                         f"the masters have to be {_MASTER_FORM}")
+    if compression != 0 or filter_method != 0:
+        raise ValueError(f"uses compression {compression} / filter method {filter_method}; "
+                         f"PNG defines only 0 for both")
+    if not compressed:
+        raise ValueError("has no IDAT")
+
+    try:
+        raw = zlib.decompress(bytes(compressed))
+    except zlib.error as exc:
+        raise ValueError(f"has image data that does not decompress: {exc}") from None
+
+    stride = (width + 7) // 8
+    if len(raw) != (stride + 1) * height:
+        raise ValueError(f"holds {len(raw)} bytes of image data, a {width}x{height} "
+                         f"1-bit frame needs {(stride + 1) * height}")
+
+    rows = bytearray(stride * height)
+    for y in range(height):
+        start = y * (stride + 1)
+        filter_type = raw[start]
+        line = raw[start + 1:start + 1 + stride]
+        above = rows[(y - 1) * stride:y * stride] if y else bytes(stride)
+        row = bytearray(stride)
+        for index, value in enumerate(line):
+            left = row[index - 1] if index else 0
+            up = above[index]
+            upper_left = above[index - 1] if index else 0
+            if filter_type == 0:
+                row[index] = value
+            elif filter_type == 1:
+                row[index] = (value + left) & 0xFF
+            elif filter_type == 2:
+                row[index] = (value + up) & 0xFF
+            elif filter_type == 3:
+                row[index] = (value + (left + up) // 2) & 0xFF
+            elif filter_type == 4:
+                row[index] = (value + _paeth(left, up, upper_left)) & 0xFF
+            else:
+                raise ValueError(f"row {y}: filter type {filter_type} is not a PNG filter")
+        rows[y * stride:(y + 1) * stride] = row
+
+    pixels = bytearray(width * height)
+    for y in range(height):
+        row = rows[y * stride:(y + 1) * stride]
+        for x in range(width):
+            pixels[y * width + x] = (row[x // 8] >> (7 - (x % 8))) & 1
+    return bytes(pixels), width, height
+
+
+def clear_corner(pixels: bytes | bytearray, width: int, corner: Corner) -> bytearray:
+    """The pixels with the reserved corner zeroed — the picture the generator packs.
+
+    The generator clears the frame *before* it measures anything, so the manifest's
+    digest is a digest of this, not of the master as drawn.
+    """
+    cleared = bytearray(pixels)
+    for y in range(corner["y"], corner["y"] + corner["height"]):
+        start = y * width + corner["x"]
+        cleared[start:start + corner["width"]] = bytes(corner["width"])
+    return cleared
+
+
+def verify_masters(problems: Problem, pieces: dict, art_dir: Path, panel: Panel,
+                   corner: Corner) -> None:
+    """Check every committed master against the digest the manifest recorded.
+
+    Each frame's `master` names a PNG beside the manifest, and its `pixels_sha256`
+    is the digest of that PNG's pixels after the corner is cleared. Decoding the
+    masters here is the only thing in a build that reads them at all: without it a
+    master edited without a regenerate leaves data that still verifies against
+    itself, and the change surfaces as a picture on a panel that does not match the
+    file the author edited.
+    """
+    width, height = panel["width"], panel["height"]
+    for name in sorted(pieces):
+        piece = pieces[name]
+        if not isinstance(piece, dict):
+            continue
+        for index, frame in enumerate(piece.get("frames") or []):
+            if not isinstance(frame, dict) or "master" not in frame:
+                problems.add(f"{name}.c", f"frame {index}: the manifest names no master")
+                continue
+            master = art_dir / frame["master"]
+            where = _display(master)
+            try:
+                pixels, got_width, got_height = decode_master_png(master.read_bytes())
+            except FileNotFoundError:
+                problems.add(where, "is named by the manifest but is not there")
+                continue
+            except OSError as exc:
+                problems.add(where, f"cannot be read: {exc}")
+                continue
+            except ValueError as exc:
+                problems.add(where, f"cannot be decoded: {exc}")
+                continue
+
+            if (got_width, got_height) != (width, height):
+                problems.add(where, f"is {got_width}x{got_height}, the panel is "
+                                    f"{width}x{height}")
+                continue
+            got = pixel_digest(bytes(clear_corner(pixels, width, corner)))
+            want = frame.get("pixels_sha256")
+            if got != want:
+                problems.add(where, f"hashes to {got[:16]}... once the reserved corner is "
+                                    f"cleared, but the manifest records "
+                                    f"{str(want)[:16]}... for frame {index} of {name}: the "
+                                    f"master changed after the data was generated, so the "
+                                    f"picture on the panel would not be this file")
+
+
+def lit_in_corner(pixels: bytes, width: int, corner: Corner) -> tuple[int, int] | None:
     """The first lit pixel inside the reserved corner, in panel coordinates.
 
     `pixels` is one byte per pixel, row-major — the same representation the digest
@@ -129,6 +366,82 @@ def lit_in_corner(pixels: bytes, width: int, corner: dict) -> tuple[int, int] | 
             if pixels[y * width + x]:
                 return x, y
     return None
+
+
+def read_geometry(layout: Path = LAYOUT_H) -> tuple[Geometry, Corner]:
+    """The panel size and reserved corner exactly as display/layout.h declares them.
+
+    `width`/`height` are the panel's, `corner` is the reserved corner's, in the
+    same shape the manifest records — so the caller compares two dictionaries
+    that came from two files and no arithmetic sits between them.
+
+    This is the second reader of that header (generate_artwork.read_panel() is the
+    first), and it exists because the two files are committed separately: the
+    manifest records what the generator cleared the data with, and nothing else
+    in a build reads `layout.h` for the corner. Without this comparison, moving
+    TEMPER_CORNER_* and not regenerating would leave a build re-verifying the old
+    rectangle and passing, with Artwork inside the region the panel now reserves.
+    Standard library only, like the rest of this file: a regex over the object-like
+    #defines, no C preprocessor and no compiler.
+    """
+    try:
+        text = layout.read_text()
+    except OSError as exc:
+        raise GeometryError(f"cannot be read: {exc}") from None
+
+    defines = {match.group("name"): int(match.group("value"))
+               for match in _DEFINE_RE.finditer(text)}
+    missing = [name for name in _GEOMETRY_DEFINES if name not in defines]
+    if missing:
+        raise GeometryError("does not declare " + ", ".join(missing))
+
+    # The same six names _GEOMETRY_DEFINES lists, read into the shapes the rest of
+    # this file annotates with.
+    corner: Corner = {
+        "x": defines["TEMPER_CORNER_X"],
+        "y": defines["TEMPER_CORNER_Y"],
+        "width": defines["TEMPER_CORNER_WIDTH"],
+        "height": defines["TEMPER_CORNER_HEIGHT"],
+    }
+    panel: Geometry = {
+        "width": defines["TEMPER_PANEL_WIDTH"],
+        "height": defines["TEMPER_PANEL_HEIGHT"],
+        "corner": corner,
+    }
+    return panel, corner
+
+
+def describe_corner(corner: Corner) -> str:
+    """A corner as one phrase, so a failure names the rectangle rather than four numbers."""
+    return (f"x {corner['x']}..{corner['x'] + corner['width'] - 1}, "
+            f"y {corner['y']}..{corner['y'] + corner['height'] - 1} "
+            f"({corner['width']}x{corner['height']} at {corner['x']},{corner['y']})")
+
+
+def verify_geometry(problems: Problem, manifest_panel: Panel,
+                    manifest_corner: Corner, layout: Path) -> None:
+    """Check that the committed data was cleared with today's corner, on today's panel."""
+    try:
+        panel, corner = read_geometry(layout)
+    except GeometryError as exc:
+        problems.add(_display(layout), str(exc))
+        return
+
+    if corner != manifest_corner:
+        problems.add(_display(layout),
+                     f"reserves the corner {describe_corner(corner)}, but the committed "
+                     f"Artwork data was cleared with {describe_corner(manifest_corner)} "
+                     f"as recorded in {ART_DIR.name}/manifest.json. The Artwork may be "
+                     f"drawn over the region the panel now reserves, or cleared where it "
+                     f"no longer is; regenerate the data so both describe the same rectangle")
+
+    want = (manifest_panel.get("width"), manifest_panel.get("height"))
+    got = (panel["width"], panel["height"])
+    if got != want:
+        problems.add(_display(layout),
+                     f"declares a {got[0]}x{got[1]} panel, but the committed Artwork data "
+                     f"is {want[0]}x{want[1]} as recorded in {ART_DIR.name}/manifest.json. "
+                     f"Regenerate the data for the panel it is drawn on")
 
 
 def _fields(body: str) -> dict[str, str]:
@@ -183,8 +496,8 @@ def verify_piece(
     name: str,
     source: str,
     piece: dict,
-    panel: dict,
-    corner: dict,
+    panel: Panel,
+    corner: Corner,
     data_size: int,
     workdir: Path,
 ) -> None:
@@ -341,7 +654,8 @@ def _display(path: Path) -> str:
 
 
 def verify(manifest_path: Path = ART_DIR / "manifest.json",
-           workdir: Path = OUT_DIR) -> Problem:
+           workdir: Path = OUT_DIR,
+           layout_path: Path = LAYOUT_H) -> Problem:
     """Return every disagreement between the committed data and its manifest."""
 
     problems = Problem()
@@ -365,6 +679,11 @@ def verify(manifest_path: Path = ART_DIR / "manifest.json",
         problems.add(_display(manifest_path), f"does not describe the panel: {exc!r}")
         return problems
 
+    # The corner and panel in the manifest are the ones the generator worked with.
+    # What the panel reserves *now* is display/layout.h's business, and this is the
+    # only place the two are compared.
+    verify_geometry(problems, panel, corner, layout_path)
+
     expected_size = len(palette) + int(panel["stride"]) * int(panel["height"])
     if data_size != expected_size:
         problems.add(_display(manifest_path),
@@ -383,6 +702,10 @@ def verify(manifest_path: Path = ART_DIR / "manifest.json",
     for name in sorted(pieces):
         verify_timing(problems, name, pieces[name])
 
+    # The masters sit beside the manifest that names them, so the manifest's own
+    # directory is the art directory — no third path to pass in and get wrong.
+    verify_masters(problems, pieces, manifest_path.parent, panel, corner)
+
     for name in sorted(pieces):
         path = workdir / f"{name}.c"
         if not path.is_file():
@@ -400,10 +723,12 @@ def main(argv: list[str] | None = None) -> int:
                         help="the manifest describing the committed data")
     parser.add_argument("--out", type=Path, default=OUT_DIR,
                         help="the directory holding the committed Artwork data")
+    parser.add_argument("--layout", type=Path, default=LAYOUT_H,
+                        help="the header declaring the panel and the reserved corner")
     parser.add_argument("--quiet", action="store_true", help="print nothing on success")
     args = parser.parse_args(argv)
 
-    problems = verify(args.manifest, args.out)
+    problems = verify(args.manifest, args.out, args.layout)
     if problems:
         print(f"artwork: the committed Artwork data in {_display(args.out)} "
               f"does not match {args.manifest.name}:", file=sys.stderr)

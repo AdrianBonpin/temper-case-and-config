@@ -18,8 +18,8 @@ have caught a wrong row stride back when it was only a suspicion.
 - **CI build matrix** — catches whether generated image data compiles and whether the declared Artwork
   name resolves. Misses whether it looks right.
 
-- [x] The Peripheral half draws a one-bit Artwork filling the panel.
-- [x] It shows its own battery, percentage and Charging Indicator in a reserved corner.
+- [ ] The Peripheral half draws a one-bit Artwork filling the panel.
+- [ ] It shows its own battery, percentage and Charging Indicator in a reserved corner.
 - [x] The Artwork never overlaps the reserved corner.
 - [x] Which Artwork ships is chosen by a per-entry argument in the build matrix, with no source edit.
 - [x] The generation step verifies the emitted data decodes back to its source sprite.
@@ -31,13 +31,30 @@ have caught a wrong row stride back when it was only a suspicion.
 - [ ] The panel shows no I2C artefacts with an image plus ten objects being drawn.
 - [ ] Ten objects fit the 4 KB peripheral LVGL pool (`CONFIG_LV_Z_MEM_POOL_SIZE`).
 
-**Deferred:** the five unticked criteria are hardware and only a panel can settle them. Everything they
-depend on is proven present in the image (below): the descriptors are I1 and land in flash, all ten
-objects are created, the corner's box is exactly the reserved rectangle and opaque. What is *not*
-claimed: that the dog reads as a dog at 128x32 on an OLED at arm's length, that the numbers are
-truthful (the firmware reports what `zmk_battery_state_of_charge()` says, unverified against a real
-cell), and that 4096 B of LVGL pool actually holds ten objects and their styles — object size is
-private to the library, so no build can answer that one. If it is short, the fix is one Kconfig line.
+**Deferred:** seven criteria are unticked and only a panel can settle them. Two more were unticked by
+the review pass under the spec's own test — "a passing build says the firmware compiles; it says
+nothing about whether the display shows the right thing" — and they are the two that read as the most
+obviously satisfied, which is why they were ticked first:
+
+- *The Peripheral half draws a one-bit Artwork filling the panel.* What a build does prove: every
+  descriptor is I1 (`header.cf = 0x07`), the panel's 128x32, stride 16, and the image object is
+  positioned at (0,0) and sized `TEMPER_PANEL_WIDTH` x `TEMPER_PANEL_HEIGHT` in
+  `status_peripheral.c`, so the picture is the panel's size by construction rather than by the
+  descriptor it was handed. Whether it is drawn, and what it looks like, is the panel's answer.
+- *It shows its own battery, percentage and Charging Indicator in a reserved corner.* What a build
+  does prove: `widgets/reserved_corner.c` creates an opaque box at the reserved rectangle with the
+  outline, segments, number and bolt as children in local coordinates, subscribes to
+  `zmk_battery_state_changed` and `zmk_usb_conn_state_changed`, and the region is clear in the emitted
+  data (checked pixel by pixel at configure time). That the corner is legible, and that the number
+  agrees with a real cell, is deferred with the rest.
+
+Everything the seven depend on is proven present in the image (below): the descriptors are I1 and land
+in flash, all ten objects are created, the corner's box is exactly the reserved rectangle and opaque.
+What is *not* claimed: that the dog reads as a dog at 128x32 on an OLED at arm's length, that the
+numbers are truthful (the firmware reports what `zmk_battery_state_of_charge()` says, unverified
+against a real cell), and that 4096 B of LVGL pool actually holds ten objects and their styles —
+object size is private to the library, so no build can answer that one. If it is short, the fix is one
+Kconfig line.
 
 **Tracker:** https://github.com/AdrianBonpin/temper-case-and-config/issues/9
 **Tracker state:** done
@@ -151,7 +168,10 @@ the linker drops it.
 `build.yaml`, word-splits `cmake-args` and passes it to `west build`, so it exercises this — confirmed
 in the build's own configure output: `-- Temper Artwork: dog`.
 
-`CMakeLists.txt` validates the name and turns it into compile definitions, failing the build loudly:
+`CMakeLists.txt` validates the name and turns it into the compile definition the display
+sources see, failing the build loudly (the messages below are transcripts of that build — two pieces
+existed then and four do now, and the `CMakeLists.txt` line numbers have moved since; the wording has
+not changed):
 
 - unknown name → `CMake Error at CMakeLists.txt:68: TEMPER_ARTWORK='bogus' is not a known Artwork: there is no …/display/art/bogus.c. Available: dog, night_sky.` No firmware produced.
 - illegal characters (`../evil`) → rejected by an identifier regex *before* it reaches a path, at
@@ -174,8 +194,9 @@ and descriptors with regexes, decodes the pixels the way the panel's flush path 
 with the digest it recorded from the *source PNG*. A mismatch exits non-zero.
 
 The build-time checker (`check_generated.py`) is genuinely standard-library-only — verified by parsing
-its own AST: `argparse, hashlib, json, pathlib, re, sys, __future__`, every one in
-`sys.stdlib_module_names`. So the firmware build needs no virtualenv, no network, no image library, and
+its own AST: `argparse, hashlib, json, pathlib, re, struct, sys, typing, zlib, __future__`, every one in
+`sys.stdlib_module_names` (`struct` and `zlib` arrived with the master-PNG check the review pass added;
+see the handoff below). So the firmware build needs no virtualenv, no network, no image library, and
 runs inside the container with the interpreter Zephyr already found. The generation dependency is pinned
 to an exact version: `Pillow==12.2.0`.
 
@@ -188,7 +209,9 @@ One imprecision, recorded rather than papered over: the module docstring says a 
 a manifest", but the code writes the `.c` files and the manifest *before* calling `verify()`, so a
 mismatch leaves them on disk and exits 1. It is not a shipping risk — the manifest's digests are derived
 from the source PNG, not from the emitted C, so hand-written bad data still fails the *build* — but the
-docstring over-claims and should say "leaves the tree dirty and exits non-zero".
+docstring over-claims and should say "leaves the tree dirty and exits non-zero". (Since the review pass
+the build re-derives those digests from the masters as well, which is what makes that sentence true for
+the masters and not only for the emitted C.)
 
 ### "A deliberately corrupted sprite fails verification instead of shipping" — MET, reproduced
 
@@ -281,8 +304,13 @@ Handed over **verified**, not assumed:
    `EXISTS(display/art/<name>.c)`; the choices list is a glob. So 08 adds a piece as data plus an
    `artwork.json` entry plus a regenerated manifest — no `CMakeLists.txt` or `build.yaml` edit.
 2. **Per-piece frame count and delay already travel with the piece.** Confirmed by decoding
-   `struct temper_artwork` out of the ELF, not by reading the header: for `dog`,
-   `{name → "dog", frames → 0x6b79c, frame_count = 8, frame_delay_ms = 125}`; for `night_sky`,
+   `struct temper_artwork` out of the ELF's debug information, not by reading the header. The struct
+   is `{const lv_image_dsc_t * const *frames; uint8_t frame_count; uint16_t frame_delay_ms}` — three
+   fields, and no `name`: the one that lived here then (`const char *name`) was deleted later in the
+   review because nothing read it, and the generator no longer emits it. The selected `dog` object
+   reads `{frames = 0x6b908 <temper_art_dog_frames>, frame_count = 8, frame_delay_ms = 125}` (read
+   again on the merged tree; the object is at `0x6b900` and the address depends on everything else in
+   flash, so only the field values are the point); `night_sky` is
    `{frame_count = 1, frame_delay_ms = 0}`. Both are defined by the generated `.c`, so adding an
    animated piece needs no display-code edit. **What 08 must still change, once:** `status_peripheral.c`
    currently draws `temper_artwork.frames[0]` only. The other 7 dog frames are already in flash behind
@@ -293,8 +321,16 @@ Handed over **verified**, not assumed:
    object and animation state in the pool.
 4. **The generator must stay deterministic and its check must cover every new piece.** The checker
    iterates `manifest["pieces"]`, so a new piece is covered automatically — provided it is regenerated
-   and the manifest committed. If a master ever changes without a regenerate, the build fails (that path
-   is proven above).
+   and the manifest committed. **What this ticket could not yet claim, and the build now can:** the
+   digests in the manifest were taken over pixels *after* the corner was cleared, and nothing in a
+   build read the masters, so a master edited without a regenerate left data that still verified
+   against itself. Since the review pass, `check_generated.py` decodes each committed master PNG
+   itself (`zlib` and `struct`, both standard library) and compares its cleared pixels with the
+   recorded digest, so a master changed without a regenerate fails the build for every pixel outside
+   the reserved corner. An edit confined to the corner is still invisible to that digest — it hashes
+   the cleared picture — and cannot reach the panel, because the generator clears that rectangle out
+   of the data whatever the master holds there: proven by painting the whole corner white in
+   `dog-1.png` and regenerating, which reproduced every committed file byte for byte.
 
 ## The cost, and whether there is room for 08
 

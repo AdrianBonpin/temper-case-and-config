@@ -42,7 +42,7 @@ TEMPER_LABEL=artwork
 # The verification half needs nothing but Python, so it runs either way, before
 # and after a regenerate.
 verify() {
-    python3 "$CHECKER" --manifest "$ART/manifest.json" --out "$OUT"
+    python3 "$CHECKER" --manifest "$ART/manifest.json" --out "$OUT" --layout "$LAYOUT"
 }
 
 case "${1:-}" in

@@ -27,8 +27,10 @@
 /*
  * A build that compiled a display source without going through the shield's
  * CMake hook has no Artwork selected and would otherwise link a screen that
- * draws nothing. The macro is a string so that it costs nothing to keep and
- * needs no list of pieces to be maintained here.
+ * draws nothing. What this file tests is the macro's *presence*; its value is the
+ * selected piece's name and nothing here reads it. It is a string because a string
+ * costs nothing to keep — an unreferenced literal reaches no object file — and
+ * because spelling it needs no list of pieces to be maintained here.
  */
 #ifndef TEMPER_ARTWORK_SELECTED
 #error "-DTEMPER_ARTWORK=<name> was not passed: no Artwork is selected for this build"

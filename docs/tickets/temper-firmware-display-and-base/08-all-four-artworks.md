@@ -16,8 +16,8 @@ display code.
   animated set fits the application partition.
 
 - [x] All four Artworks are individually selectable through the build matrix.
-- [x] Each animated piece loops at its own declared frame count and delay.
-- [x] The static piece renders without animating.
+- [ ] Each animated piece loops at its own declared frame count and delay.
+- [ ] The static piece renders without animating.
 - [x] Selecting an unknown Artwork name fails the build rather than shipping a blank panel.
 - [x] Every Artwork is monochrome one-bit, and none carries a watermark or third-party mark.
 - [x] The full animated set fits the application partition, confirmed by the build's report.
@@ -233,7 +233,10 @@ From the gate (above): the largest piece images (`dog` and `rose`, both 8 frames
 
 The set as *data*: 21 frames × 520 B = 10 920 B, plus 21 descriptors × 24 B = 504 B, 21 frame-table
 pointers = 84 B, 4 `struct temper_artwork` = 48 B and 29 B of name strings → **11 585 B ≈ 11.3 KiB**,
-about 1.4 % of the partition and 2.3 % of the current headroom.
+about 1.4 % of the partition and 2.3 % of the current headroom. (The 29 B of name strings dates from
+this ticket, when `struct temper_artwork` carried a `const char *name`; the review pass deleted that
+field because nothing read it, so the set as data is 29 B smaller than this figure — the conclusion is
+unaffected.)
 
 Why one image carries exactly one piece, and therefore why "the set fits" has to be evidenced as data
 rather than as one build: every `display/art/<name>.c` defines the same selected symbol,
@@ -299,9 +302,21 @@ identical flags and compared: **ELF and UF2 are byte-identical** for both.
 
 The Peripheral changes only in ways accounted for: +284 B flash for `LV_USE_ANIMIMG` (`lv_anim.c` was
 already linked; the widget's own symbols are 222 B of that), RAM unchanged at 46 272 B. The reserved
-corner is still initialised **after** the Artwork — `create_artwork()` returns and both of its paths
-converge on `lv_obj_set_pos/lv_obj_set_size` then `temper_widget_reserved_corner_init` — and
-`layout.h` / `reserved_corner.c` are unmodified, so its opaque box still clears the corner.
+corner is still created **after** the Artwork — `create_artwork()` returns and both of its paths
+converge on `lv_obj_set_pos/lv_obj_set_size` then `temper_widget_reserved_corner_create` (renamed from
+`_init` during the review, which is how this paragraph used to name it) — so it is drawn over the
+picture rather than under it.
+
+**Corrected during the review pass:** this paragraph also said "`layout.h` / `reserved_corner.c` are
+unmodified, so its opaque box still clears the corner". Neither half of that holds now. `layout.h`'s
+corner numbers are still 82/20/46/12 and its two panel numbers are unchanged, but its corner comment
+was rewritten; `reserved_corner.c` was refactored as well as edited — its byte-identical helpers (a lit
+rectangle, an outline, a lit label, the Segmented Fill's lit count) moved into `mono_objects.c`, where
+the Central half's battery Widget uses the same ones. And the box does not clear anything: it is the
+opaque background the battery, the number and the bolt are drawn on. What keeps the Artwork out of the
+corner is the emitted data, which the generator cleared before packing, plus the build-time check that
+fails data with a lit pixel in the region. Nothing here rests on a repaint; see ticket 07's corner
+ruling and `display/layout.h`.
 
 ## Quality notes assessed
 
@@ -324,6 +339,25 @@ converge on `lv_obj_set_pos/lv_obj_set_size` then `temper_widget_reserved_corner
    regeneration.
 
 ## Deferred — hardware and owner (seams S4 / CI cannot settle these)
+
+**Two criteria unticked by the review pass**, under the spec's own test — "a passing build says the
+firmware compiles; it says nothing about whether the display shows the right thing". Both were ticked
+on the disassembly in Criteria 2 and 3 above, which is real mechanism evidence and not an observation
+of the panel; the evidence is kept, the ticks are withdrawn:
+
+- *Each animated piece loops at its own declared frame count and delay.* Proven from the image, not
+  observed: in the `chocolate` build's `zmk_display_status_screen` the duration is
+  `frame_delay_ms * frame_count` read from the piece's own `temper_artwork` fields —
+  `ldrh r1, [r7, #10]; muls r1, r6` — with no constant in it, and the loop is
+  `LV_ANIM_REPEAT_INFINITE`. Which piece is built is the data file, so the dog's 8x125 and the rose's
+  8x150 follow from the same two instructions. That the loop *runs* — and at what cadence on a real
+  panel — is the deferred check below.
+- *The static piece renders without animating.* Proven the same way: `night_sky` decodes to
+  `frame_count = 1`, and the `cmp r6, #1; bls.n` branch takes `lv_image_create` +
+  `lv_image_set_src(frames[0])` — no duration, no repeat count, no start, so no animation is ever
+  added to the library's list and its timer stays paused. That nothing animates on the panel is
+  visible only there.
+
 
 - [ ] Each piece reads as its subject on the physical 0.91″ panel (`dog`, `chocolate` and `rose` read
       correctly as data — a wrapped chocolate bar with segment lines and a zig-zag edge, an ink rose
