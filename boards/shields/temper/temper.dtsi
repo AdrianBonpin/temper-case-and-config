@@ -97,7 +97,21 @@ RC(2,0) RC(2,1) RC(2,2) RC(2,3) RC(2,4)  RC(2,5) RC(2,6) RC(2,7) RC(2,8) RC(2,9)
         segment-remap;
         com-invdir;
         com-sequential;
-        inversion-on;
+        /* No `inversion-on` here, deliberately.
+         *
+         * That property makes the driver send SSD1306_SET_REVERSE_DISPLAY
+         * (0xA7) at init, which inverts the whole panel: a pixel the buffer
+         * marks as lit is displayed dark and vice versa. It was in this node
+         * before the display stack was replaced (commit 5e74b90), when the panel
+         * was driven by zmk-nice-oled, and it was that module's convention to
+         * compensate for: it painted light backgrounds and dark ink.
+         *
+         * This firmware draws the other way round — display/status_central.c and
+         * status_peripheral.c state an opaque *black* screen background and every
+         * Widget draws in white — so the reverse-display command is exactly one
+         * inversion too many. Leaving it out is what makes lit pixels the content
+         * and unlit pixels the background, which is also what makes the Artwork
+         * read as a picture instead of a filled block. */
         prechargep = <0x22>;
     };
 };

@@ -2,7 +2,8 @@
  * SPDX-License-Identifier: MIT
  *
  * The Peripheral half's Status Screen: the Artwork, with this half's own
- * battery, percentage and Charging Indicator in a reserved bottom-right corner.
+ * battery, percentage and Charging Indicator in a reserved bottom-right corner,
+ * and the mark for this half's link to the Central at the corner's right end.
  *
  * This file is compiled only into the Peripheral half's firmware
  * (boards/shields/temper/CMakeLists.txt selects it when ZMK_SPLIT_ROLE_CENTRAL
@@ -75,6 +76,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include "artwork.h"
 #include "layout.h"
+#include "widgets/peripheral_link.h"
 #include "widgets/reserved_corner.h"
 
 /* The reserved corner has to fit on the panel, or it would be clipped by the
@@ -118,7 +120,25 @@ BUILD_ASSERT(TEMPER_CORNER_CHARGING_INDICATOR_Y + TEMPER_CORNER_CHARGING_INDICAT
                  TEMPER_CORNER_Y + TEMPER_CORNER_HEIGHT,
              "the Charging Indicator runs past the bottom of the reserved corner");
 
+/* The link mark sits inside the corner's rectangle, so it is checked against it. */
+BUILD_ASSERT(TEMPER_CORNER_LINK_X >= TEMPER_CORNER_X &&
+                 TEMPER_CORNER_LINK_Y >= TEMPER_CORNER_Y,
+             "the link mark starts outside the reserved corner");
+BUILD_ASSERT(TEMPER_CORNER_LINK_X + TEMPER_CORNER_LINK_WIDTH <=
+                 TEMPER_CORNER_X + TEMPER_CORNER_WIDTH,
+             "the link mark runs past the right of the reserved corner");
+BUILD_ASSERT(TEMPER_CORNER_LINK_Y + TEMPER_CORNER_LINK_HEIGHT <=
+                 TEMPER_CORNER_Y + TEMPER_CORNER_HEIGHT,
+             "the link mark runs past the bottom of the reserved corner");
+/* It is drawn where the corner's box has painted, not over the battery or the
+ * number: the box is opaque, so a mark that overlapped them would be drawn on top
+ * of them. */
+BUILD_ASSERT(TEMPER_CORNER_CHARGING_INDICATOR_X + TEMPER_CORNER_CHARGING_INDICATOR_WIDTH <=
+                 TEMPER_CORNER_LINK_X,
+             "the link mark starts on top of the Charging Indicator");
+
 static struct temper_widget_reserved_corner reserved_corner_widget;
+static struct temper_widget_peripheral_link peripheral_link_widget;
 
 /*
  * The Artwork: a frame sequence when the piece has more than one frame, a still
@@ -253,6 +273,12 @@ lv_obj_t *zmk_display_status_screen(void) {
      * on, and they are its children.
      */
     temper_widget_reserved_corner_create(&reserved_corner_widget, screen);
+
+    /*
+     * The link mark, last so it is drawn over the corner's box rather than under
+     * it — it lives in the space the widened corner opened beside the bolt.
+     */
+    temper_widget_peripheral_link_create(&peripheral_link_widget, screen);
 
     return screen;
 }

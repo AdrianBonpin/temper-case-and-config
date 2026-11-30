@@ -1,8 +1,10 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * The two marks the Central half draws as pixels rather than as text: the
- * Charging Indicator's bolt and the Bluetooth rune of the connection indicator.
+ * The marks the two halves draw as pixels rather than as text: the Charging
+ * Indicator's bolt, and the three Bluetooth runes the connection indicator and the
+ * Peripheral half's link mark choose between — a live link, a stored profile with
+ * nothing connected, and an open profile advertising for a pair.
  *
  * Both are one-bit images in the graphics library's own I1 layout — a two-entry
  * palette followed by row-major, MSB-first pixel bits — so they cost the heap
@@ -27,5 +29,14 @@
 /* The Charging Indicator: a 5x8 bolt. It means USB is supplying power. */
 LV_IMAGE_DECLARE(temper_icon_charging_indicator);
 
-/* The Bluetooth rune: 9x11, from the Lucide `bluetooth` path. */
+/* The Bluetooth rune: 9x11, from the Lucide `bluetooth` path. A live link. */
 LV_IMAGE_DECLARE(temper_icon_bluetooth);
+
+/* The same rune with a 2x2 square at its lower right: a profile is stored, but
+ * nothing is connected through it. */
+LV_IMAGE_DECLARE(temper_icon_bluetooth_idle);
+
+/* The same rune with its risers cut out: no bond yet, advertising for a pair.
+ * Drawn with the same geometry as the other two, so switching between them is one
+ * lv_image_set_src() and one object. */
+LV_IMAGE_DECLARE(temper_icon_bluetooth_open);

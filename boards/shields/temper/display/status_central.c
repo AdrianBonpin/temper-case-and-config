@@ -37,11 +37,27 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "widgets/connection.h"
 #include "widgets/layer_name.h"
 
-/* The strip and the layer name have to fit the panel between them. This is the
- * check that fails the build if a later ticket grows the strip past what the
- * layer name leaves, instead of clipping the layer name on hardware. */
-BUILD_ASSERT(TEMPER_STATUS_STRIP_HEIGHT + TEMPER_LAYER_NAME_LINE_HEIGHT <= TEMPER_PANEL_HEIGHT,
-             "the Central half's status strip and layer name do not fit the panel");
+/* The strip has to fit the panel, and the percentage's ink has to stay clear of
+ * the layer name's. This is the check that fails the build if a later ticket
+ * grows the number past what the layer name leaves, instead of clipping the layer
+ * name on hardware.
+ *
+ * It is stated in ink rather than in boxes because the two Montserrat 16 lines
+ * genuinely overlap: the strip's band is rows 0..14 and the layer name's box is
+ * rows 14..31. Their ink does not — the number ends on row 14 and the layer name
+ * starts on row 17 — so the guarantee that matters is about the ink, and saying
+ * it that way is what lets the number grow from 5 px to 12 px of ink without
+ * shrinking the layer name. */
+BUILD_ASSERT(TEMPER_STATUS_STRIP_HEIGHT <= TEMPER_PANEL_HEIGHT,
+             "the Central half's status strip is taller than the panel");
+BUILD_ASSERT(TEMPER_PERCENT_INK_BOTTOM < TEMPER_LAYER_NAME_INK_TOP,
+             "the percentage's ink runs down into the layer name");
+BUILD_ASSERT(TEMPER_LAYER_NAME_INK_BOTTOM < TEMPER_PANEL_HEIGHT,
+             "the layer name's ink runs off the bottom of the panel");
+
+/* The percentage's ink has to fit the strip it was sized against. */
+BUILD_ASSERT(TEMPER_PERCENT_INK_BOTTOM < TEMPER_STATUS_STRIP_HEIGHT,
+             "the percentage's ink runs past the bottom of the status strip");
 
 /* The icon, its nub, the percentage and the bolt have to fit the strip's height,
  * and the percentage has to start clear of the icon. */

@@ -114,3 +114,91 @@ const lv_image_dsc_t temper_icon_bluetooth = {
     .data = temper_icon_bluetooth_data,
     .reserved = NULL,
 };
+
+/*
+ * The rune with its two vertical risers cut out: the same mark, drawn open.
+ *
+ * This firmware has three Bluetooth marks and they are read as a progression:
+ * filled is a live link, filled with a square at the lower right is a profile that
+ * exists but is not connected, and this — the skeleton, nothing above or below the
+ * arms — is a profile that is not bonded yet and is advertising for a pair. At
+ * 9x11 that is the most that separates them: a slash drawn through the rune
+ * disappears into it, which was tried and rejected (`.research` mock, this
+ * commit's message).
+ *
+ * The two removed risers are rows 2 and 8, and the kept ones rows 1 and 9, so the
+ * mark still has the rune's outline while reading as broken.
+ */
+static const uint8_t temper_icon_bluetooth_open_data[] = {
+    /* palette: index 0 opaque black, index 1 opaque white */
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    /* rows, two bytes each (9 px wide, MSB first) */
+    0x00, 0x00, /* ......... */
+    0x0c, 0x00, /* ....##... */
+    0x00, 0x00, /* ......... */
+    0x2a, 0x00, /* ..#.#.#.. */
+    0x1c, 0x00, /* ...###... */
+    0x08, 0x00, /* ....#.... */
+    0x1c, 0x00, /* ...###... */
+    0x2a, 0x00, /* ..#.#.#.. */
+    0x00, 0x00, /* ......... */
+    0x0c, 0x00, /* ....##... */
+    0x00, 0x00, /* ......... */
+};
+
+const lv_image_dsc_t temper_icon_bluetooth_open = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC, /* 0x19 */
+    .header.cf = LV_COLOR_FORMAT_I1,       /* 0x07 */
+    .header.flags = 0,
+    .header.w = 9,
+    .header.h = 11,
+    .header.stride = 2, /* (9 * 1 + 7) >> 3 */
+    .header.reserved_2 = 0,
+    .data_size = 8 + 2 * 11, /* palette + pixels */
+    .data = temper_icon_bluetooth_open_data,
+    .reserved = NULL,
+};
+
+/*
+ * The rune with a 2x2 square at its lower right: a profile is stored but nothing is
+ * connected through it.
+ *
+ * The square sits at x 7..8 on rows 9..10, clear of the rune's own arm at x 4..5,
+ * with a one-pixel gap — the gap is what keeps the two shapes readable as two. The
+ * first attempt put it at x 6..7, where it fused with the arm into a single
+ * four-pixel bar; the columns are the fix and they are the reason this comment
+ * carries the coordinates.
+ */
+static const uint8_t temper_icon_bluetooth_idle_data[] = {
+    /* palette: index 0 opaque black, index 1 opaque white */
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    /* rows, two bytes each (9 px wide, MSB first) */
+    0x00, 0x00, /* ......... */
+    0x0c, 0x00, /* ....##... */
+    0x0c, 0x00, /* ....##... */
+    0x2a, 0x00, /* ..#.#.#.. */
+    0x1c, 0x00, /* ...###... */
+    0x08, 0x00, /* ....#.... */
+    0x1c, 0x00, /* ...###... */
+    0x2a, 0x00, /* ..#.#.#.. */
+    0x0c, 0x00, /* ....##... */
+    0x0d, 0x80, /* ....##.## */
+    0x01, 0x80, /* .......## */
+};
+
+const lv_image_dsc_t temper_icon_bluetooth_idle = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC, /* 0x19 */
+    .header.cf = LV_COLOR_FORMAT_I1,       /* 0x07 */
+    .header.flags = 0,
+    .header.w = 9,
+    .header.h = 11,
+    .header.stride = 2, /* (9 * 1 + 7) >> 3 */
+    .header.reserved_2 = 0,
+    .data_size = 8 + 2 * 11, /* palette + pixels */
+    .data = temper_icon_bluetooth_idle_data,
+    .reserved = NULL,
+};

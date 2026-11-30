@@ -4,7 +4,20 @@
  * The connection Widget: a Bluetooth rune with the active profile number, or the
  * word USB.
  *
- * The asymmetry is deliberate and is the spec's: the rune survives at this
+ * Four states, which are the four the owner can be in and the four the panel is
+ * asked about:
+ *
+ *   USB              keystrokes go down the cable, and the word says so.
+ *   rune, filled    a Bluetooth profile is connected to a host.
+ *   rune + square   the profile is stored (bonded) but nothing is connected.
+ *   rune, hollow    the profile is not bonded yet and is advertising for a pair.
+ *
+ * The last three are one icon swap — the same 9x11 mark drawn three ways
+ * (icons.c), chosen by lv_image_set_src() — so the state costs one object and no
+ * layout change. They are a progression rather than three unrelated glyphs
+ * because at this size three unrelated glyphs would be three guesses.
+ *
+ * The Bluetooth/USB asymmetry is deliberately kept: the rune survives at this
  * size and the USB trident does not, and an illegible mark is worse than a
  * legible word. So the Bluetooth side is a 9x11 one-bit icon (icons.c) and the
  * USB side is three characters of Montserrat 8.
@@ -42,10 +55,19 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 /* Widgets register themselves here so one event updates every instance. */
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
+/* Which of the three Bluetooth marks to draw. Meaningless for
+ * ZMK_TRANSPORT_USB, where the word replaces the rune entirely. */
+enum temper_bt_state {
+    TEMPER_BT_LINKED,
+    TEMPER_BT_IDLE,
+    TEMPER_BT_OPEN,
+};
+
 struct connection_state {
     enum zmk_transport transport;
     /* 1-based, ready to display. Only meaningful for ZMK_TRANSPORT_BLE. */
     uint8_t profile;
+    enum temper_bt_state bt;
 };
 
 /* The profile number is one digit on this keyboard: ZMK_BLE_PROFILE_COUNT is
@@ -53,6 +75,21 @@ struct connection_state {
  * is sized for the count rather than for the keyboard, so raising BT_MAX_PAIRED
  * cannot silently truncate it. */
 #define PROFILE_TEXT_SIZE 4
+
+/* The mark for a Bluetooth state. One function so the three sources and the three
+ * states cannot get out of step, and so the default is the state that claims the
+ * least — an open profile rather than a link that is not there. */
+static const void *bt_mark(enum temper_bt_state bt) {
+    switch (bt) {
+    case TEMPER_BT_LINKED:
+        return &temper_icon_bluetooth;
+    case TEMPER_BT_IDLE:
+        return &temper_icon_bluetooth_idle;
+    case TEMPER_BT_OPEN:
+    default:
+        return &temper_icon_bluetooth_open;
+    }
+}
 
 static void set_connection(struct temper_widget_connection *widget,
                            struct connection_state state) {
@@ -62,6 +99,7 @@ static void set_connection(struct temper_widget_connection *widget,
 
         snprintf(text, sizeof(text), "%u", (unsigned int)state.profile);
         lv_label_set_text(widget->profile, text);
+        lv_image_set_src(widget->bluetooth, bt_mark(state.bt));
 
         lv_obj_remove_flag(widget->bluetooth, LV_OBJ_FLAG_HIDDEN);
         lv_obj_remove_flag(widget->profile, LV_OBJ_FLAG_HIDDEN);
@@ -99,9 +137,27 @@ static void connection_update_cb(struct connection_state state) {
 static struct connection_state connection_get_state(const zmk_event_t *eh) {
     struct zmk_endpoint_instance endpoint = zmk_endpoint_get_selected();
     uint8_t profile = 0;
+    /* The state that claims the least, used when there is no Bluetooth stack to
+     * ask at all. */
+    enum temper_bt_state bt = TEMPER_BT_OPEN;
 
 #if IS_ENABLED(CONFIG_ZMK_BLE)
     profile = (uint8_t)(zmk_ble_active_profile_index() + 1);
+
+    /*
+     * zmk_ble_active_profile_is_connected() is a live link; is_open() is a profile
+     * with no bond, which is what advertising for a pair looks like; neither, on a
+     * profile that exists, is a stored profile with nothing connected. The active
+     * profile is the only one worth reporting, because it is the one
+     * zmk_ble_active_profile_index() has just named on the panel.
+     */
+    if (zmk_ble_active_profile_is_connected()) {
+        bt = TEMPER_BT_LINKED;
+    } else if (zmk_ble_active_profile_is_open()) {
+        bt = TEMPER_BT_OPEN;
+    } else {
+        bt = TEMPER_BT_IDLE;
+    }
 #endif
 
     /* Called with eh == NULL for the first paint, hence the getters rather than
@@ -111,6 +167,7 @@ static struct connection_state connection_get_state(const zmk_event_t *eh) {
     return (struct connection_state){
         .transport = endpoint.transport,
         .profile = profile,
+        .bt = bt,
     };
 }
 
@@ -132,9 +189,10 @@ ZMK_SUBSCRIPTION(widget_connection, zmk_ble_active_profile_changed);
 #endif
 
 int temper_widget_connection_create(struct temper_widget_connection *widget, lv_obj_t *parent) {
-    /* The rune. */
+    /* The rune. Its source is the open state to begin with — the same "claim the
+     * least" default as get_state() — and set_connection() swaps it. */
     widget->bluetooth = lv_image_create(parent);
-    lv_image_set_src(widget->bluetooth, &temper_icon_bluetooth);
+    lv_image_set_src(widget->bluetooth, &temper_icon_bluetooth_open);
     lv_obj_set_pos(widget->bluetooth, TEMPER_BLUETOOTH_X, TEMPER_BLUETOOTH_Y);
     lv_obj_set_size(widget->bluetooth, TEMPER_BLUETOOTH_WIDTH, TEMPER_BLUETOOTH_HEIGHT);
 
