@@ -48,7 +48,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/usb_conn_state_changed.h>
 #endif
 
-#include "../icons.h"
+#include "../marks/marks.h"
 #include "../layout.h"
 #include "../mono_objects.h"
 #include "reserved_corner.h"
@@ -185,7 +185,7 @@ int temper_widget_reserved_corner_create(struct temper_widget_reserved_corner *w
 
     /* The bolt: the Central half's own 5x8 Charging Indicator descriptor. */
     widget->charging_indicator = lv_image_create(widget->box);
-    lv_image_set_src(widget->charging_indicator, &temper_icon_charging_indicator);
+    lv_image_set_src(widget->charging_indicator, &temper_mark_charge);
     lv_obj_set_pos(widget->charging_indicator,
                    CORNER_LOCAL_X(TEMPER_CORNER_CHARGING_INDICATOR_X),
                    CORNER_LOCAL_Y(TEMPER_CORNER_CHARGING_INDICATOR_Y));

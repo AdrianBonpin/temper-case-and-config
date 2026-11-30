@@ -18,7 +18,7 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/split/bluetooth/peripheral.h>
 #include <zmk/events/split_peripheral_status_changed.h>
 
-#include "../icons.h"
+#include "../marks/marks.h"
 #include "../layout.h"
 #include "peripheral_link.h"
 
@@ -39,7 +39,7 @@ struct peripheral_link_state {
 static void set_link(struct temper_widget_peripheral_link *widget,
                      struct peripheral_link_state state) {
     lv_image_set_src(widget->mark,
-                     state.connected ? &temper_icon_bluetooth : &temper_icon_bluetooth_open);
+                     state.connected ? &temper_mark_bt : &temper_mark_bt_split);
 }
 
 static void peripheral_link_update_cb(struct peripheral_link_state state) {
@@ -84,7 +84,7 @@ int temper_widget_peripheral_link_create(struct temper_widget_peripheral_link *w
      * nothing is linked yet, and the first event corrects it. Claiming a link
      * before one exists is the one wrong answer that looks like a working
      * keyboard. */
-    lv_image_set_src(widget->mark, &temper_icon_bluetooth_open);
+    lv_image_set_src(widget->mark, &temper_mark_bt_split);
     lv_obj_set_pos(widget->mark, TEMPER_CORNER_LINK_X, TEMPER_CORNER_LINK_Y);
     lv_obj_set_size(widget->mark, TEMPER_CORNER_LINK_WIDTH, TEMPER_CORNER_LINK_HEIGHT);
 

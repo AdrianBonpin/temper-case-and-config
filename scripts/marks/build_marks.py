@@ -39,6 +39,15 @@ LETTER_SHEETS = [("a-h.jpg", "ABCDEFGH"), ("i-q.jpg", "IJKLMNOPQ")]
 # letters whose sheet could not be split, exported one file per letter
 LETTER_FILES = "rstuvwxyz"
 DIGIT_SHEET = "digits.jpg"
+# The connection marks, one file per mark, each alone in frame.
+MARKS = [
+    ("ble-icon.jpg", "temper_mark_bt", "Bluetooth: a live link."),
+    ("ble-pair-icon.jpg", "temper_mark_bt_pair", "Bluetooth: advertising for a pair."),
+    ("ble-split-icon.jpg", "temper_mark_bt_split", "Searching for the other half."),
+    ("usb-icon.jpg", "temper_mark_usb", "USB is the endpoint, trident only."),
+    ("charging-indicator-icon.jpg", "temper_mark_charge", "USB is supplying power."),
+]
+
 # The Charging Indicator, sliced from the owner's own mockup. It is the one mark that
 # IS separable: it is alone at the right end of that sheet's value row, with clear
 # space either side, unlike the connection marks which share their band.
@@ -144,13 +153,12 @@ def x_runs(im, y0, y1):
     return out
 
 
-_cim = load(CHARGE_SHEET)
-_parts = x_runs(_cim, CHARGE_BAND[0], CHARGE_BAND[1])
-if len(_parts) < 2:
-    sys.exit(f"{CHARGE_SHEET}: expected the value and the charge mark, found {len(_parts)}")
-CHARGE = glyph_entry(_cim.crop((_parts[-1][0], CHARGE_BAND[0],
-                                _parts[-1][1] + 1, CHARGE_BAND[1] + 1)))
-CHARGE["adv"] = CHARGE["h"]     # it sits in the value row, so it advances like a digit
+MARK_GLYPHS = []
+for fname, symbol, doc in MARKS:
+    g = glyph_entry(load(fname))
+    g["symbol"] = symbol
+    g["doc"] = doc
+    MARK_GLYPHS.append(g)
 
 missing = [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if c not in LETTERS]
 if missing:
@@ -253,13 +261,10 @@ h_parts.append("extern const lv_image_dsc_t *const temper_letter[26];\n"
                "extern const uint8_t temper_letter_advance[26];\n"
                "extern const uint8_t temper_letter_foot[26];\n")
 
-c_parts.append(sprite("temper_mark_charge", CHARGE["img"],
-                      "The Charging Indicator: USB is supplying power."))
-h_parts.append(f"LV_IMAGE_DECLARE(temper_mark_charge);\n")
-h_parts.append("extern const uint8_t temper_mark_charge_advance;\n")
-h_parts.append("extern const uint8_t temper_mark_charge_height;\n")
-c_parts.append(f"const uint8_t temper_mark_charge_advance = {CHARGE['adv']};\n")
-c_parts.append(f"const uint8_t temper_mark_charge_height = {CHARGE['h']};\n")
+for g in MARK_GLYPHS:
+    c_parts.append(sprite(g["symbol"], g["img"], g["doc"]))
+    h_parts.append(f"LV_IMAGE_DECLARE({g['symbol']});\n")
+
 
 OUT_C.parent.mkdir(parents=True, exist_ok=True)
 OUT_C.write_text("\n".join(c_parts))
@@ -268,5 +273,7 @@ OUT_H.write_text("".join(h_parts))
 print(f"wrote {OUT_C.relative_to(ROOT)} and {OUT_H.relative_to(ROOT)}")
 print(f"  digits bold   advance {[DIGITS['bold'][str(i)]['w'] for i in range(10)]}")
 print(f"  digits reg    advance {[DIGITS['regular'][str(i)]['w'] for i in range(10)]}")
+print(f"  marks " + ", ".join(f"{g['symbol'].split('_')[-1]} {g['w']}x{g['h']}"
+                              for g in MARK_GLYPHS))
 print(f"  letters {len(LETTERS)}, cap {sorted(CAPS)}, advances "
       f"{[LETTERS[c]['adv'] for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ']}")
