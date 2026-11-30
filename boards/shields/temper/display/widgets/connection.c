@@ -134,14 +134,30 @@ static void set_connection(struct temper_widget_connection *widget,
 
     default:
         /*
-         * No endpoint selected, which zmk_endpoint_get_selected() reports as
-         * ZMK_TRANSPORT_NONE. The mockup has no glyph for it and a rune would
-         * claim a Bluetooth link that is not there, so the indicator shows
-         * nothing — a state of its own, and still a change when the connection
-         * comes back.
+         * No endpoint selected: ZMK_TRANSPORT_NONE. This used to draw nothing, on the
+         * reasoning that a mark would claim a link that is not there.
+         *
+         * It was wrong, and it is the reason the pairing mark was never seen. Nothing
+         * is selected precisely when the board has just booted or is advertising for a
+         * pair — which is exactly when the owner needs to see the mark. Blanking the
+         * indicator hid the one state it existed for.
+         *
+         * So draw the Bluetooth mark for the state the profile is actually in: open
+         * means advertising for a pair, and anything else is a stored profile with no
+         * link. Both are truthful, and both are what "nothing selected" means.
          */
-        lv_obj_add_flag(widget->bluetooth, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_add_flag(widget->profile, LV_OBJ_FLAG_HIDDEN);
+        place_mark(widget->bluetooth, bt_mark(state.bt), TEMPER_CONN_X, TEMPER_CONN_Y);
+        {
+            const lv_image_dsc_t *digit = temper_digit_regular[state.profile % 10];
+            lv_image_set_src(widget->profile, digit);
+            lv_obj_set_size(widget->profile, digit->header.w, digit->header.h);
+            lv_obj_set_pos(widget->profile,
+                           (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_CONN_PROFILE_Y,
+                                                          digit->header.w),
+                           (int32_t)TEMPER_FB_Y(TEMPER_CONN_PROFILE_X));
+        }
+        lv_obj_remove_flag(widget->bluetooth, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_remove_flag(widget->profile, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(widget->usb, LV_OBJ_FLAG_HIDDEN);
         break;
     }

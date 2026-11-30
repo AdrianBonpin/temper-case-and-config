@@ -38,6 +38,10 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 /* Widgets register themselves here so one event updates every instance. */
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
+/* The value is drawn in the SAME face as the profile number (owner's call), not in a
+ * bold one: `temper_digit_value` is the regular sheet, aliased at the top of
+ * marks.h so the call sites read as what they mean. */
+
 /* Place one digit so its feet land on the baseline and its left edge starts at
  * `panel_x`, then return the panel x the next digit starts at.
  *
@@ -47,10 +51,10 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
  */
 static uint8_t place_digit(struct temper_widget_battery_level *widget, uint8_t slot,
                            uint8_t digit, uint8_t panel_x) {
-    const lv_image_dsc_t *img = temper_digit_bold[digit];
-    uint8_t advance = temper_digit_bold_advance[digit];
-    uint8_t height = temper_digit_bold_height[digit];
-    uint8_t foot = temper_digit_bold_foot[digit];
+    const lv_image_dsc_t *img = temper_digit_value[digit];
+    uint8_t advance = temper_digit_value_advance[digit];
+    uint8_t height = temper_digit_value_height[digit];
+    uint8_t foot = temper_digit_value_foot[digit];
 
     lv_image_set_src(widget->digits[slot], img);
     lv_obj_set_size(widget->digits[slot], img->header.w, img->header.h);
@@ -94,7 +98,7 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
     uint16_t width = 0;
     for (uint8_t i = 0; i < len; i++) {
         uint8_t d = (uint8_t)(text[i] - '0');
-        width += temper_digit_bold_advance[d];
+        width += temper_digit_value_advance[d];
         if (i + 1 < len) {
             width += TEMPER_VALUE_GAP;
         }
