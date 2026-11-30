@@ -1588,3 +1588,61 @@ const lv_image_dsc_t temper_mark_charge = {
     .data = temper_mark_charge_data,
     .reserved = NULL,
 };
+
+/* Caps Lock is on. */
+static const uint8_t temper_mark_caps_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0x3f, /* ##.... */
+    0x8f, /* .###.. */
+    0xd3, /* ..#.## */
+    0xd3, /* ..#.## */
+    0x8f, /* .###.. */
+    0x3f, /* ##.... */
+    0xff, /* ...... */
+    0xef, /* ...#.. */
+    0xf7, /* ....#. */
+    0x03, /* ###### */
+    0xf7, /* ....#. */
+    0xef, /* ...#.. */
+};
+
+const lv_image_dsc_t temper_mark_caps = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 6,
+    .header.h = 12,
+    .header.stride = 1,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 1 * 12,
+    .data = temper_mark_caps_data,
+    .reserved = NULL,
+};
+
+/* No reading: one pixel tall, as wide as the value face's 0. */
+static const uint8_t temper_mark_dash_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0x7f, /* # */
+    0x7f, /* # */
+    0x7f, /* # */
+    0x7f, /* # */
+};
+
+const lv_image_dsc_t temper_mark_dash = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 1,
+    .header.h = 4,
+    .header.stride = 1,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 1 * 4,
+    .data = temper_mark_dash_data,
+    .reserved = NULL,
+};
+
+const uint8_t temper_mark_dash_advance = 4;

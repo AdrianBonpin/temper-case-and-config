@@ -47,6 +47,7 @@ MARKS = [
     ("ble-split-icon.png", "temper_mark_bt_split", "Searching for the other half."),
     ("usb-icon.png", "temper_mark_usb", "USB is the endpoint, trident only."),
     ("charging-icon.png", "temper_mark_charge", "USB is supplying power."),
+    ("caps-icon.png", "temper_mark_caps", "Caps Lock is on."),
 ]
 
 # The Charging Indicator, sliced from the owner's own mockup. It is the one mark that
@@ -160,6 +161,13 @@ for fname, symbol, doc in MARKS:
     g["doc"] = doc
     MARK_GLYPHS.append(g)
 
+# The dash that stands in for a reading the firmware cannot give: one pixel tall, as
+# wide as the value face's '0', so it reads as a missing number rather than a zero.
+DASH_W = DIGITS["regular"]["0"]["w"]
+DASH = {"img": None, "w": DASH_W, "h": 1}
+_band = Image.new("L", (DASH_W, 1), 255)
+DASH["img"] = _band
+
 missing = [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if c not in LETTERS]
 if missing:
     sys.exit(f"missing letters: {''.join(missing)}")
@@ -241,6 +249,14 @@ for weight in ("bold", "regular"):
                    + ", ".join(str(DIGITS[weight][str(i)]["foot"]) for i in range(10)) + " };\n")
     c_parts.append(f"const uint8_t temper_digit_{weight}_height[10] = {{ "
                    + ", ".join(str(DIGITS[weight][str(i)]["h"]) for i in range(10)) + " };\n\n")
+    if weight == "regular":
+        h_parts.append(
+            "/* The value and the profile number are drawn in the same face, by the\n"
+            " * owner's call. The alias names the intent at the call site. */\n"
+            "#define temper_digit_value temper_digit_regular\n"
+            "#define temper_digit_value_advance temper_digit_regular_advance\n"
+            "#define temper_digit_value_foot temper_digit_regular_foot\n"
+            "#define temper_digit_value_height temper_digit_regular_height\n")
     h_parts.append(f"extern const lv_image_dsc_t *const temper_digit_{weight}[10];\n"
                    f"extern const uint8_t temper_digit_{weight}_advance[10];\n"
                    f"extern const uint8_t temper_digit_{weight}_foot[10];\n"
@@ -264,6 +280,12 @@ h_parts.append("extern const lv_image_dsc_t *const temper_letter[26];\n"
 for g in MARK_GLYPHS:
     c_parts.append(sprite(g["symbol"], g["img"], g["doc"]))
     h_parts.append(f"LV_IMAGE_DECLARE({g['symbol']});\n")
+
+c_parts.append(sprite("temper_mark_dash", DASH["img"],
+                      "No reading: one pixel tall, as wide as the value face's 0."))
+h_parts.append("LV_IMAGE_DECLARE(temper_mark_dash);\n")
+c_parts.append(f"const uint8_t temper_mark_dash_advance = {DASH_W};\n")
+h_parts.append("extern const uint8_t temper_mark_dash_advance;\n")
 
 
 OUT_C.parent.mkdir(parents=True, exist_ok=True)

@@ -26,6 +26,9 @@ struct temper_widget_battery_level {
     /* The Charging Indicator. It means USB is supplying power, and its position is
      * the owner's, independent of how wide the value is. */
     lv_obj_t *charging_indicator;
+
+    /* Caps Lock, below the value. */
+    lv_obj_t *caps;
 };
 
 /*
