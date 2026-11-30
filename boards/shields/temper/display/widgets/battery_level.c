@@ -49,8 +49,8 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
  * the panel: that is what spans the baseline, and `foot` says where inside that
  * span the real ink ends.
  */
-static uint8_t place_digit(struct temper_widget_battery_level *widget, uint8_t slot,
-                           uint8_t digit, uint8_t panel_x) {
+static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t slot,
+                           uint8_t digit, int16_t panel_x) {
     const lv_image_dsc_t *img = temper_digit_value[digit];
     uint8_t advance = temper_digit_value_advance[digit];
     uint8_t height = temper_digit_value_height[digit];
@@ -63,7 +63,7 @@ static uint8_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
      * on the baseline and the rest follows. */
     lv_obj_set_pos(widget->digits[slot],
                    (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
-                   (int32_t)TEMPER_FB_Y(panel_x));
+                   (int32_t)TEMPER_FB_Y((uint8_t)panel_x));
     lv_obj_remove_flag(widget->digits[slot], LV_OBJ_FLAG_HIDDEN);
 
     return advance + TEMPER_VALUE_GAP;
@@ -104,9 +104,18 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
         }
     }
 
-    uint8_t panel_x = (uint8_t)(TEMPER_VALUE_RIGHT_X - width + 1);
+    /* Signed throughout: TEMPER_VALUE_GAP is negative, so the block is tighter than the
+     * sheet and a uint8_t would wrap. */
+    int16_t width_i = 0;
     for (uint8_t i = 0; i < len; i++) {
-        panel_x = place_digit(widget, i, (uint8_t)(text[i] - '0'), panel_x);
+        width_i += temper_digit_value_advance[text[i] - '0'];
+        if (i + 1 < len) {
+            width_i += TEMPER_VALUE_GAP;
+        }
+    }
+    int16_t panel_x = (int16_t)(TEMPER_VALUE_RIGHT_X - width_i + 1);
+    for (uint8_t i = 0; i < len; i++) {
+        panel_x = place_digit(widget, i, (uint8_t)(text[i] - '0'), (int16_t)panel_x);
     }
     for (uint8_t i = len; i < TEMPER_VALUE_MAX_DIGITS; i++) {
         lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);

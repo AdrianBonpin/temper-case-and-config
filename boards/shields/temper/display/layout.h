@@ -90,9 +90,9 @@
  * with their feet on one baseline. Both numbers are measured from the owner's
  * sheet, not chosen. */
 #define TEMPER_VALUE_RIGHT_X 21
-#define TEMPER_VALUE_BASELINE_Y 37
+#define TEMPER_VALUE_BASELINE_Y 34   /* the owner: 3 px up */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP 1
+#define TEMPER_VALUE_GAP (-1)   /* the owner: 2 px tighter than the sheet */
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
@@ -138,10 +138,13 @@
  * profile digit to its right. The mark itself is still the placeholder rune until the
  * owner's isolated sheets arrive; its position is already the owner's, so swapping the
  * glyph does not move anything else. */
-#define TEMPER_CONN_Y 13    /* the owner: the marks were clipped at the top by 9 px */
+/* The marks share a BOTTOM, not a top. Placed by their top row, a 15 px mark and a
+ * 17 px mark sit at different heights and the shorter one reads as "too low" - which is
+ * exactly what the owner reported about the pairing mark. */
+#define TEMPER_CONN_BOTTOM_Y 28
 #define TEMPER_CONN_X 5
 #define TEMPER_CONN_PROFILE_X 20   /* the owner: 3 px right */
-#define TEMPER_CONN_PROFILE_Y 3    /* the owner: 10 px up from the mark's row */
+#define TEMPER_CONN_PROFILE_Y 16   /* sits on the same bottom row as the marks */
 
 /* Connection indicator, Bluetooth: hud3 pastes the 9x11 rune at (100, 0) and
  * draws the profile digit at (111, 1) in the 12 px font. The digit's ink lands
