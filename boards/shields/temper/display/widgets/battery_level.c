@@ -97,7 +97,7 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
         lv_obj_set_size(widget->digits[0], temper_mark_dash.header.w, temper_mark_dash.header.h);
         lv_obj_set_pos(widget->digits[0],
                        (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y),
-                       (int32_t)TEMPER_FB_Y(TEMPER_VALUE_RIGHT_X - temper_mark_dash_advance + 1));
+                       (int32_t)TEMPER_FB_Y(TEMPER_DASH_X));
         lv_obj_remove_flag(widget->digits[0], LV_OBJ_FLAG_HIDDEN);
         for (uint8_t i = 1; i < TEMPER_VALUE_MAX_DIGITS; i++) {
             lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);

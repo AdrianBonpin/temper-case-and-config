@@ -103,7 +103,11 @@
  * It sits at the sheet's own x for it, two pixels clear of the value's last
  * column. */
 #define TEMPER_CHARGE_X 24
-#define TEMPER_CHARGE_Y 31   /* travels with the value, one more pixel down */
+#define TEMPER_CHARGE_Y 31
+/* The dash sits well clear of the profile column. Adjacent, "dash then profile digit" read
+ * as a two-digit number - the owner saw it as "|01" - so the missing-reading mark moves
+ * to the middle of the value's own space rather than hugging the profile. */
+#define TEMPER_DASH_X 9   /* travels with the value, one more pixel down */
 /* Caps Lock sits under the value, two rows below its baseline. */
 #define TEMPER_CAPS_X 14
 #define TEMPER_CAPS_Y 41
