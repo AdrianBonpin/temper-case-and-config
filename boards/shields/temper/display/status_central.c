@@ -37,50 +37,19 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "widgets/connection.h"
 #include "widgets/layer_name.h"
 
-/* The strip has to fit the panel, and the percentage's ink has to stay clear of
- * the layer name's. This is the check that fails the build if a later ticket
- * grows the number past what the layer name leaves, instead of clipping the layer
- * name on hardware.
- *
- * It is stated in ink rather than in boxes because the two Montserrat 16 lines
- * genuinely overlap: the strip's band is rows 0..14 and the layer name's box is
- * rows 14..31. Their ink does not — the number ends on row 14 and the layer name
- * starts on row 17 — so the guarantee that matters is about the ink, and saying
- * it that way is what lets the number grow from 5 px to 12 px of ink without
- * shrinking the layer name. */
-BUILD_ASSERT(TEMPER_STATUS_STRIP_HEIGHT <= TEMPER_PANEL_HEIGHT,
-             "the Central half's status strip is taller than the panel");
-BUILD_ASSERT(TEMPER_PERCENT_INK_BOTTOM < TEMPER_LAYER_NAME_INK_TOP,
-             "the percentage's ink runs down into the layer name");
-BUILD_ASSERT(TEMPER_LAYER_NAME_INK_BOTTOM < TEMPER_PANEL_HEIGHT,
-             "the layer name's ink runs off the bottom of the panel");
+/* The value's last column has to stay clear of the Charging Indicator, which is
+ * pinned: this is the check that fails the build if either number moves rather than
+ * the two of them overlapping on hardware. */
+BUILD_ASSERT(TEMPER_VALUE_RIGHT_X < TEMPER_CHARGE_X,
+             "the value runs into the Charging Indicator");
+BUILD_ASSERT(TEMPER_CHARGE_X + TEMPER_CHARGE_WIDTH <= TEMPER_PANEL_WIDTH,
+             "the Charging Indicator runs off the right of the panel");
+BUILD_ASSERT(TEMPER_VALUE_BASELINE_Y < TEMPER_LAYER_TOP_LIMIT,
+             "the value's baseline is below the floor the layer name may reach");
 
-/* The percentage's ink has to fit the strip it was sized against. */
-BUILD_ASSERT(TEMPER_PERCENT_INK_BOTTOM < TEMPER_STATUS_STRIP_HEIGHT,
-             "the percentage's ink runs past the bottom of the status strip");
-
-/* The icon, its nub, the percentage and the bolt have to fit the strip's height,
- * and the percentage has to start clear of the icon. */
-BUILD_ASSERT(TEMPER_BATTERY_Y + TEMPER_BATTERY_HEIGHT <= TEMPER_STATUS_STRIP_HEIGHT,
-             "the battery icon runs past the bottom of the status strip");
-BUILD_ASSERT(TEMPER_CHARGING_INDICATOR_Y + TEMPER_CHARGING_INDICATOR_HEIGHT <=
-                 TEMPER_STATUS_STRIP_HEIGHT,
-             "the Charging Indicator runs past the bottom of the status strip");
-BUILD_ASSERT(TEMPER_BATTERY_X + TEMPER_BATTERY_WIDTH + TEMPER_BATTERY_NUB_WIDTH <
-                 TEMPER_PERCENT_X,
-             "the percentage starts on top of the battery icon");
-
-/* The widest reading leaves room for the Charging Indicator, and the Charging
- * Indicator leaves room for the connection indicator. */
-BUILD_ASSERT(TEMPER_PERCENT_X + TEMPER_PERCENT_MAX_WIDTH + TEMPER_CHARGING_INDICATOR_GAP +
-                     TEMPER_CHARGING_INDICATOR_WIDTH <
-                 TEMPER_BLUETOOTH_X,
-             "the Charging Indicator runs into the connection indicator");
-
-/* The connection indicator ends inside the panel: the rune and the profile digit
- * share one slot, so the wider of the two is what has to fit. */
-BUILD_ASSERT(TEMPER_BLUETOOTH_PROFILE_X + TEMPER_BLUETOOTH_PROFILE_MAX_WIDTH <= TEMPER_PANEL_WIDTH,
-             "the Bluetooth profile number runs off the panel");
+/* The connection indicator still shares the top of the block. */
+BUILD_ASSERT(TEMPER_VALUE_RIGHT_X < TEMPER_BLUETOOTH_X,
+             "the value runs into the connection mark");
 
 static struct temper_widget_battery_level battery_level_widget;
 static struct temper_widget_connection connection_widget;

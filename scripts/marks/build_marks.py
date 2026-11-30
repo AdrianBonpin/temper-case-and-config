@@ -39,6 +39,11 @@ LETTER_SHEETS = [("a-h.jpg", "ABCDEFGH"), ("i-q.jpg", "IJKLMNOPQ")]
 # letters whose sheet could not be split, exported one file per letter
 LETTER_FILES = "rstuvwxyz"
 DIGIT_SHEET = "digits.jpg"
+# The Charging Indicator, sliced from the owner's own mockup. It is the one mark that
+# IS separable: it is alone at the right end of that sheet's value row, with clear
+# space either side, unlike the connection marks which share their band.
+CHARGE_SHEET = "ble-connecting-split.jpg"
+CHARGE_BAND = (26, 45)
 
 
 def load(name):
@@ -120,6 +125,32 @@ for sheet, letters in LETTER_SHEETS:
 
 for ch in LETTER_FILES:
     LETTERS[ch.upper()] = glyph_entry(load(f"{ch}.png"))
+
+# ------------------------------------------------------- charging indicator
+def x_runs(im, y0, y1):
+    cols = [x for x in range(im.width)
+            if any(im.getpixel((x, y)) > PIXEL_THRESHOLD for y in range(y0, y1 + 1))]
+    out, cur = [], None
+    for x in cols:
+        if cur is None:
+            cur = [x, x]
+        elif x <= cur[1] + 1:
+            cur[1] = x
+        else:
+            out.append(tuple(cur))
+            cur = [x, x]
+    if cur:
+        out.append(tuple(cur))
+    return out
+
+
+_cim = load(CHARGE_SHEET)
+_parts = x_runs(_cim, CHARGE_BAND[0], CHARGE_BAND[1])
+if len(_parts) < 2:
+    sys.exit(f"{CHARGE_SHEET}: expected the value and the charge mark, found {len(_parts)}")
+CHARGE = glyph_entry(_cim.crop((_parts[-1][0], CHARGE_BAND[0],
+                                _parts[-1][1] + 1, CHARGE_BAND[1] + 1)))
+CHARGE["adv"] = CHARGE["h"]     # it sits in the value row, so it advances like a digit
 
 missing = [c for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if c not in LETTERS]
 if missing:
@@ -221,6 +252,14 @@ c_parts.append("const uint8_t temper_letter_foot[26] = { "
 h_parts.append("extern const lv_image_dsc_t *const temper_letter[26];\n"
                "extern const uint8_t temper_letter_advance[26];\n"
                "extern const uint8_t temper_letter_foot[26];\n")
+
+c_parts.append(sprite("temper_mark_charge", CHARGE["img"],
+                      "The Charging Indicator: USB is supplying power."))
+h_parts.append(f"LV_IMAGE_DECLARE(temper_mark_charge);\n")
+h_parts.append("extern const uint8_t temper_mark_charge_advance;\n")
+h_parts.append("extern const uint8_t temper_mark_charge_height;\n")
+c_parts.append(f"const uint8_t temper_mark_charge_advance = {CHARGE['adv']};\n")
+c_parts.append(f"const uint8_t temper_mark_charge_height = {CHARGE['h']};\n")
 
 OUT_C.parent.mkdir(parents=True, exist_ok=True)
 OUT_C.write_text("\n".join(c_parts))

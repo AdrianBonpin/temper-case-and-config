@@ -1506,3 +1506,33 @@ const lv_image_dsc_t *const temper_letter[26] = { &temper_letter_a, &temper_lett
 const uint8_t temper_letter_advance[26] = { 15, 13, 14, 13, 12, 11, 15, 13, 4, 11, 14, 11, 15, 13, 15, 13, 15, 13, 13, 13, 13, 14, 20, 14, 14, 13 };
 
 const uint8_t temper_letter_foot[26] = { 14, 12, 13, 12, 11, 10, 14, 12, 2, 9, 13, 10, 14, 12, 14, 11, 14, 12, 12, 11, 11, 12, 19, 13, 13, 12 };
+
+/* The Charging Indicator: USB is supplying power. */
+static const uint8_t temper_mark_charge_data[] = {
+    0x00, 0x00, 0x00, 0xff,
+    0xff, 0xff, 0xff, 0xff,
+
+    0xe1, 0xff, /* ...####......... */
+    0xc0, 0x60, /* ..#######..##### */
+    0x0c, 0x63, /* ####..###..###.. */
+    0x0c, 0x61, /* ####..###..####. */
+    0xc8, 0x41, /* ..##.####.#####. */
+    0xe1, 0xff, /* ...####......... */
+};
+
+const lv_image_dsc_t temper_mark_charge = {
+    .header.magic = LV_IMAGE_HEADER_MAGIC,
+    .header.cf = LV_COLOR_FORMAT_I1,
+    .header.flags = 0,
+    .header.w = 16,
+    .header.h = 6,
+    .header.stride = 2,
+    .header.reserved_2 = 0,
+    .data_size = 8 + 2 * 6,
+    .data = temper_mark_charge_data,
+    .reserved = NULL,
+};
+
+const uint8_t temper_mark_charge_advance = 16;
+
+const uint8_t temper_mark_charge_height = 16;

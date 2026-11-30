@@ -1,9 +1,12 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * The battery level Widget: the battery icon with its Segmented Fill, the
- * percentage beside it, and the Charging Indicator to the right of the
- * percentage.
+ * The battery level Widget: the value in the bold digits, right-aligned on a
+ * baseline, and the Charging Indicator pinned beside it.
+ *
+ * There is no battery icon: the owner's layout is the number on its own. The digits
+ * are images rather than text because the graphics library cannot rotate a glyph on
+ * a one-bit display, so the layout is arithmetic over a metric table.
  */
 
 #pragma once
@@ -16,19 +19,12 @@
 struct temper_widget_battery_level {
     sys_snode_t node;
 
-    /* The battery icon: an outline, its nub, and one object per segment of the
-     * Segmented Fill. The segments are hidden and shown rather than resized, so
-     * the gaps between them never move. */
-    lv_obj_t *outline;
-    lv_obj_t *nub;
-    lv_obj_t *segments[TEMPER_BATTERY_SEGMENT_COUNT];
+    /* One object per digit slot, hidden and re-sourced as the value changes. Three
+     * is the widest reading: "100". */
+    lv_obj_t *digits[TEMPER_VALUE_MAX_DIGITS];
 
-    /* "87%". */
-    lv_obj_t *percent;
-
-    /* The bolt. It is a child of the screen like everything else, not of the
-     * battery icon: it means USB is supplying power, and inside the icon it
-     * would obscure the level it is reporting. */
+    /* The Charging Indicator. It means USB is supplying power, and its position is
+     * the owner's, independent of how wide the value is. */
     lv_obj_t *charging_indicator;
 };
 

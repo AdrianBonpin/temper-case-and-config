@@ -3,15 +3,17 @@
  *
  * The layer name Widget.
  *
- * A Widget here is what the glossary says it is: a drawable registered against
- * firmware events, redrawn on the display work queue. It is code, not a device
- * tree node. The pattern is ZMK's own (app/src/display/widgets/layer_status.c):
- * a listener macro takes a pure snapshot of the firmware's getters on whichever
- * thread raises the event, and a callback touches the graphics library on the
- * display work queue only.
+ * The name is drawn as images of letters rather than as text. The panel is mounted
+ * on its side, and the graphics library's rotate path covers L8/RGB565/RGB888/
+ * XRGB8888/ARGB8888 but not 1 bpp, so a rotated glyph has to be a rotated *bitmap*.
+ * scripts/marks/build_marks.py produces those, one sprite per letter, and this file
+ * stacks them.
+ *
+ * The stack runs down the panel because that is the direction the letters read in;
+ * the owner asked for the direction to stay as it was. A letter's `advance` is
+ * therefore its slice *height*, and its cap height is the slice's width — the
+ * opposite of the value's digits, which run across.
  */
-
-#include <stdio.h>
 
 #include <zephyr/kernel.h>
 
@@ -23,38 +25,91 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/keymap.h>
 
-#include "layer_name.h"
 #include "../layout.h"
+#include "../marks/marks.h"
+#include "layer_name.h"
 
 /* Widgets register themselves here so one event updates every instance. */
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 struct layer_name_state {
-    zmk_keymap_layer_index_t index;
+    uint8_t index;
     const char *name;
 };
 
-static void set_layer_name(lv_obj_t *label, struct layer_name_state state) {
-    if (state.name == NULL || state.name[0] == '\0') {
-        /* A layer with no display-name, which is every Reserved Layer. */
-        char text[8];
+/* The letter's index in the generated tables, or -1 when the character has no
+ * sprite. Only A-Z are generated: the sheets are capitals, and a layer named in
+ * lower case is drawn in capitals rather than dropped. */
+static int letter_index(char c) {
+    if (c >= 'a' && c <= 'z') {
+        c = (char)(c - 'a' + 'A');
+    }
+    if (c < 'A' || c > 'Z') {
+        return -1;
+    }
+    return c - 'A';
+}
 
-        snprintf(text, sizeof(text), "L%u", (unsigned int)state.index);
-        lv_label_set_text(label, text);
-        return;
+static void set_name(struct temper_widget_layer_name *widget, struct layer_name_state state) {
+    const char *name = state.name;
+    uint32_t used = 0;
+
+    /*
+     * Stack bottom-up: the first letter sits at the owner's bottom row and each one
+     * after it climbs by the previous letter's advance plus the gap.
+     *
+     * Each sprite is placed so its real ink foot lands on `bottom`, which is why the
+     * crop's own height and `foot` both appear: the crop may carry an antialiased
+     * row below the ink, and aligning by the crop would lift the letter by it.
+     */
+    int32_t bottom = TEMPER_LAYER_BOTTOM_Y;
+
+    for (const char *c = name; c && *c && used < TEMPER_LAYER_MAX; c++) {
+        int idx = letter_index(*c);
+        if (idx < 0) {
+            continue;
+        }
+
+        /* Stop before the stack reaches the value above it. A count alone is not
+         * enough: advances vary from 4 px (I) to 20 px (W), so five letters can mean
+         * 30 px of panel or 108. */
+        uint8_t advance_px = temper_letter_advance[idx];
+        if (bottom - (int32_t)advance_px < TEMPER_LAYER_TOP_LIMIT) {
+            break;
+        }
+
+        const lv_image_dsc_t *img = temper_letter[idx];
+        uint8_t advance = temper_letter_advance[idx];
+        uint8_t height = img->header.w;      /* rotated: the sprite's width is the letter's height */
+        uint8_t foot = temper_letter_foot[idx];
+
+        lv_image_set_src(widget->letters[used], img);
+        lv_obj_set_size(widget->letters[used], img->header.w, img->header.h);
+
+        /* The panel row of the crop's far edge, converted to a framebuffer x. */
+        int32_t crop_bottom = bottom - foot + (int32_t)height - 1;
+        lv_obj_set_pos(widget->letters[used], (int32_t)TEMPER_FB_X(crop_bottom),
+                       (int32_t)TEMPER_FB_Y(TEMPER_LAYER_X));
+        lv_obj_remove_flag(widget->letters[used], LV_OBJ_FLAG_HIDDEN);
+
+        bottom -= (int32_t)advance + TEMPER_LAYER_GAP;
+        used++;
     }
 
-    lv_label_set_text(label, state.name);
+    for (uint32_t i = used; i < TEMPER_LAYER_MAX; i++) {
+        lv_obj_add_flag(widget->letters[i], LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 static void layer_name_update_cb(struct layer_name_state state) {
     struct temper_widget_layer_name *widget;
 
-    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_layer_name(widget->obj, state); }
+    SYS_SLIST_FOR_EACH_CONTAINER(&widgets, widget, node) { set_name(widget, state); }
 }
 
 static struct layer_name_state layer_name_get_state(const zmk_event_t *eh) {
-    zmk_keymap_layer_index_t index = zmk_keymap_highest_layer_active();
+    const struct zmk_layer_state_changed *ev = as_zmk_layer_state_changed(eh);
+    uint8_t index = ev ? ev->layer : (uint8_t)zmk_keymap_highest_layer_active();
 
     /* Called with eh == NULL for the first paint, hence the getters rather than
      * the event's payload. */
@@ -73,33 +128,10 @@ ZMK_DISPLAY_WIDGET_LISTENER(widget_layer_name, struct layer_name_state, layer_na
 ZMK_SUBSCRIPTION(widget_layer_name, zmk_layer_state_changed);
 
 int temper_widget_layer_name_create(struct temper_widget_layer_name *widget, lv_obj_t *parent) {
-    widget->obj = lv_label_create(parent);
-
-    lv_obj_set_style_text_font(widget->obj, &lv_font_montserrat_16, LV_PART_MAIN);
-
-    /* Draw in the panel's lit colour.
-     *
-     * This build has no theme: CONFIG_LV_USE_THEME_MONO is only implied by the
-     * *built-in* status screen (app/src/display/Kconfig), and this shield
-     * selects the custom one, so lv_theme_mono_init() is never called
-     * (app/src/display/main.c). A label with no theme and no local colour draws
-     * with the style default, which is black — and on a one-bit panel black is an
-     * unlit pixel, so the name would be drawn and not be visible. */
-    lv_obj_set_style_text_color(widget->obj, lv_color_black(), LV_PART_MAIN);
-
-    lv_obj_set_style_text_align(widget->obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_width(widget->obj, TEMPER_PANEL_WIDTH);
-
-    /* Clip rather than wrap: a Studio-added layer name can be up to
-     * CONFIG_ZMK_KEYMAP_LAYER_NAME_MAX_LEN characters, and a second line would
-     * run off the bottom of the panel. */
-    lv_label_set_long_mode(widget->obj, LV_LABEL_LONG_MODE_CLIP);
-
-    /* Anchored to the bottom, so the status strip above it is the only thing that
-     * has to fit there. This is the only alignment the label gets: the screen does
-     * not re-apply it, and a getter that existed only for that would be a middle
-     * man. */
-    lv_obj_align(widget->obj, LV_ALIGN_BOTTOM_MID, 0, 0);
+    for (uint32_t i = 0; i < TEMPER_LAYER_MAX; i++) {
+        widget->letters[i] = lv_image_create(parent);
+        lv_obj_add_flag(widget->letters[i], LV_OBJ_FLAG_HIDDEN);
+    }
 
     sys_slist_append(&widgets, &widget->node);
 
