@@ -38,7 +38,7 @@
 what a panel draws, what a cable does, what a key does under a fingertip, or what a reader concludes.
 The rule applied is the spec's own — a passing build says the firmware compiles; it says nothing about
 whether the display shows the right thing — and it was applied to findings rather than case by case,
-which is why twelve criteria ticked at integration are unticked now: six behavioural ones in tickets
+which is why fourteen criteria ticked at integration are unticked now: six behavioural ones in tickets
 02, 05 and 06, two layer-name ones in 05 and 06, and six panel observations in 06, 07 and 08.
 
 | Ticket | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | Total |

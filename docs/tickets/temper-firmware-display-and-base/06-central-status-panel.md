@@ -168,7 +168,8 @@ Verified three ways:
 3. On a one-bit panel an unlit pixel is what black means, so black-on-dark is invisible.
 
 Every label in the merged display code now sets an explicit white colour, and there are exactly four:
-`layer_name.c:88`, `battery_level.c:89` (the percentage), `connection.c:148` (the profile digit) and
+`layer_name.c:88`, `mono_objects.c:54` (the percentage, through the shared label helper the review
+pass moved it into), `connection.c:148` (the profile digit) and
 `connection.c:156` (the word USB). Ticket 05's layer name is one of them — it was drawn in the
 default colour and would not have appeared. **Real defect, correctly fixed.**
 

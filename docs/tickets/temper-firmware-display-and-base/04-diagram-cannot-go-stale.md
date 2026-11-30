@@ -23,8 +23,9 @@ matches it, with no second manual step.
 - [x] Changing one Binding changes the next generated diagram with no other edit.
 - [x] Generation fails loudly rather than publishing a partial diagram.
 
-**Deferred:** criterion 1 keeps its box open because "downloadable artifact" can only be settled by a
-real GitHub run, which cannot happen on a feature branch. Everything else about it is measured. The new
+**Deferred:** criterion 1 was held open until a real GitHub run could settle "downloadable artifact",
+which cannot happen on a feature branch; that run has since happened and the box is ticked (the run is
+recorded at the end of this file). Everything else about it is measured. The new
 `keymap-diagram` job is a second job, not a second workflow, so it inherits ticket 03's `on:` and
 `concurrency:` blocks and runs inside the same run as the firmware. It renders at run time
 (`./scripts/keymap-diagram.sh "$RUNNER_TEMP/temper_keymap.svg"`) from `config/temper.keymap` and the
@@ -60,10 +61,11 @@ now enforces.
   regenerate the committed SVG in the same commit. The comparison is byte-for-byte
   (`cmp -s assets/temper_keymap.svg "$RUNNER_TEMP/temper_keymap.svg"`), so a layout edit that only
   moves a key is enough to redden `prod`.
-- Coverage hole in ticket 03's policy, same shape as O1: `push.paths` has no `scripts/**` or `assets/**`
-  entry, so a push to `prod` that touches only the generator or only the committed SVG starts no run
-  and the drift check cannot fire. PRs into `prod` are unaffected (no path filter), which is the normal
-  route, so this bites only a direct push. Raise at the review gate.
+- Coverage hole in ticket 03's policy, same shape as O1: `push.paths` had no `scripts/**` or `assets/**`
+  entry, so a push to `prod` that touched only the generator or only the committed SVG started no run
+  and the drift check could not fire. PRs into `prod` are unaffected (no path filter), which is the
+  normal route, so this bit only a direct push. **Closed in the review pass**: the workflow now lists
+  both paths.
 
 **Geometry audit (the crux):** no second geometry source. The generator hands the devicetree to
 keymap-drawer — `draw <parsed> -d boards/shields/temper/temper.dtsi -l physical_layout0` — and this was
