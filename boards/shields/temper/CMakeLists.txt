@@ -24,7 +24,7 @@
 #
 # A plain CMake cache variable, set per matrix entry in build.yaml:
 #
-#     cmake-args: -DTEMPER_ARTWORK=dog
+#     cmake-args: -DTEMPER_ARTWORK=rose
 #
 # The reusable build workflow passes `matrix.cmake-args` straight through to
 # `west build` (unquoted, so it is word-split by the shell), which is why this is
@@ -43,7 +43,7 @@
 # argument must still produce a working panel: the Peripheral half always has a
 # Status Screen, and a screen with no picture would be a regression in the
 # artifact even though it would compile.
-set(TEMPER_ARTWORK "dog" CACHE STRING
+set(TEMPER_ARTWORK "rose" CACHE STRING
     "Artwork the Peripheral half carries; a name from boards/shields/temper/display/art")
 
 set(TEMPER_ART_DIR ${CMAKE_CURRENT_LIST_DIR}/display/art)

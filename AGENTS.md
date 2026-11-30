@@ -301,9 +301,9 @@ cd /ws/zmk
 west build -s app -d build/left -b nice_nano//zmk -p always -S studio-rpc-usb-uart -- \
   -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_left
 
-# Peripheral half — the Artwork is a build argument; `dog` is the default piece
+# Peripheral half — the Artwork is a build argument; `rose` is the default piece
 west build -s app -d build/right -b nice_nano//zmk -p always -- \
-  -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_right -DTEMPER_ARTWORK=dog
+  -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_right -DTEMPER_ARTWORK=rose
 
 # Settings reset — no snippet, no display, no keyboard behaviour
 west build -s app -d build/reset -b nice_nano//zmk -p always -- \
@@ -509,7 +509,7 @@ sixteen kilobytes is the floor rather than the peak.
 
 Four pieces are available: `dog`, `chocolate`, `rose` and `night_sky`; one of them goes into a
 given build. Which one is a build argument, `-DTEMPER_ARTWORK=<name>`, set per matrix entry in
-`build.yaml`; omitting it builds `dog`. The valid names are the committed data files in
+`build.yaml`; omitting it builds `rose`. The valid names are the committed data files in
 `display/art/`, so a fifth piece needs no change to `CMakeLists.txt` or to the display code — it
 is data.
 
