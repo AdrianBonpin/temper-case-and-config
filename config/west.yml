@@ -1,24 +1,83 @@
 manifest:
+  # Every project this workspace resolves is pinned to a commit below. west has
+  # no notion of an immutable reference, so the guarantee is made by never naming
+  # a branch or a moving tag as a revision — see "Bumping the pin" in AGENTS.md.
+  #
+  # This file's `projects:` are resolved BEFORE the `zmk` project's import, and
+  # west silently drops an imported project whose name is already known
+  # (west/manifest.py:_add_project). So an entry here is an *override*, not a
+  # duplicate: it replaces the whole project definition the fork's app/west.yml
+  # declares, which is why each one below repeats every field that entry carries.
   remotes:
+    - name: danielsvane
+      url-base: https://github.com/danielsvane
+    # The `zephyr` project below names this remote. A remote has to be declared in
+    # the file that uses it — west answers "project … remote … is not defined"
+    # otherwise — so it is declared here even though only the override needs it.
     - name: zmkfirmware
       url-base: https://github.com/zmkfirmware
-      # Savior
-    - name: mctechnology17
-      url-base: https://github.com/mctechnology17
   projects:
+    # ZMK fork with combos and runtime behaviour editing, on Zephyr 4.1 and
+    # LVGL 9.3. Pinned to a commit: the branch it lives on is unmaintained
+    # by CI, so a build must never follow it silently.
     - name: zmk
-      remote: zmkfirmware
-      revision: v0.3.0
-      # zmk-nice-oled is tested against ZMK v0.3.0 (LVGL 8);
-      # ZMK main uses LVGL 9.3 which the module does not support yet.
+      remote: danielsvane
+      revision: 504adc5b46bec5c2387ebd6277e3b6c26ea11890
       import: app/west.yml
-      # OLED Adapter
-    - name: zmk-oled-adapter
-      remote: mctechnology17
-      revision: main
-      # nice_oled
-    - name: zmk-nice-oled
-      remote: mctechnology17
-      revision: main
+
+    # ---------------------------------------------------------------------
+    # The two overrides. The fork's own app/west.yml pins both of these to a
+    # BRANCH, which would let a later `west update` move the RTOS (and the
+    # Studio protocol messages) without this repository changing:
+    #
+    #   zephyr               v4.1.0+zmk-fixes   — looks like a version and is
+    #                                            zmkfirmware/zephyr's DEFAULT
+    #                                            BRANCH; no tag of that name
+    #                                            exists.
+    #   zmk-studio-messages  customkeyboards
+    #
+    # Those names are what the fork's manifest shipped with, so the commits
+    # below are what each branch pointed at when this pin was taken. Moving
+    # either is a firmware change: bump it here and rebuild, as with `zmk`.
+    # ---------------------------------------------------------------------
+
+    # The fork's `zephyr` entry, field for field, with the branch replaced by a
+    # commit. An override replaces the whole definition, so `clone-depth` and the
+    # `import:` block have to be repeated: without the block, Zephyr's own module
+    # manifests are never resolved and those projects disappear from the build.
+    # The blocklist is the fork's, in its order — ZMK deliberately excludes these
+    # modules, and a shorter list would fetch them.
+    - name: zephyr
+      remote: zmkfirmware
+      revision: 10ba6d0cb38bc3d258775d27982f707599320085
+      path: zephyr
+      clone-depth: 1
+      import:
+        name-blocklist:
+          - ci-tools
+          - hal_altera
+          - hal_cypress
+          - hal_infineon
+          - hal_microchip
+          - hal_nxp
+          - hal_openisa
+          - hal_xtensa
+          - hal_st
+          - hal_ti
+          - loramac-node
+          - mcuboot
+          - mcumgr
+          - net-tools
+          - openthread
+          - edtt
+          - trusted-firmware-m
+
+    # The fork's entry has no `import:`, so this override needs none either. The
+    # path is repeated because an override that named a different one would place
+    # the module somewhere `zmk` does not look for it.
+    - name: zmk-studio-messages
+      remote: danielsvane
+      revision: d06625ce4a13e72d949f987b765145acafd9e15b
+      path: modules/msgs/zmk-studio-messages
   self:
     path: config

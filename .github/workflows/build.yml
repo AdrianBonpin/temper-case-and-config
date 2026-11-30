@@ -1,6 +1,115 @@
 name: Build ZMK firmware
-on: [push, pull_request, workflow_dispatch]
+
+# Trigger policy. Every run builds all three matrix entries and stores a merged
+# firmware artifact, so a run is only admitted when it is worth the storage:
+#
+#   push to prod   only when the change can reach the firmware. A case model, a
+#                  photo or a document cannot, so it starts nothing. `branches`
+#                  and `paths` are ANDed: both must match. `paths` is not
+#                  evaluated for tag pushes, so `tags` below is unaffected by it.
+#   push a v* tag  always, because a release must produce an artifact.
+#   pull_request   only when the target is prod. `branches` on `pull_request`
+#                  matches the BASE branch, so the head branch's own push is
+#                  filtered out by the `push.branches` filter above and the
+#                  commit is built exactly once instead of twice.
+#   dispatch       always, on any ref.
+on:
+  push:
+    branches:
+      - prod
+    tags:
+      - 'v*'
+    paths:
+      - 'config/**'
+      - 'boards/**'
+      - 'build.yaml'
+      # The generator that renders the diagram, and the committed picture it is
+      # compared against. Without these, a push that edits the generator or the
+      # SVG starts no run at all -- and the byte-for-byte drift check at the end
+      # of this file is the only thing that would have caught a stale picture.
+      - 'scripts/**'
+      - 'assets/**'
+      # The Zephyr module file that makes boards/shields/temper part of the build.
+      - 'zephyr/**'
+      - '.github/workflows/build.yml'
+  pull_request:
+    branches:
+      - prod
+  workflow_dispatch:
+
+# A newer commit on the same ref supersedes the run still in flight, so the newest
+# commit is never queued behind a stale one. Keyed on the ref, so separate tags and
+# separate branches never cancel each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+    # Pinned to a commit, not a tag: the harness is a dependency like any other.
+    # This is the build-user-config.yml that ships in the same commit that
+    # config/west.yml pins zmk to, so the harness cannot drift from the base.
+    # Keep the two SHAs equal if either one moves.
+    #
+    # That revision is required, not merely newer: it turns a `/` in a board id
+    # into `_` for the artifact name (`nice_nano//zmk` would otherwise be
+    # unsanitised), and it fails loudly on a board without an explicit ZMK
+    # variant, which is exactly the wrong-board failure worth catching early.
+    # The workflow_call contract is unchanged -- four inputs, no outputs, no
+    # secrets -- so nothing below this line has to change.
+    uses: danielsvane/zmk/.github/workflows/build-user-config.yml@504adc5b46bec5c2387ebd6277e3b6c26ea11890
+
+  # The Keymap diagram. A job that calls a reusable workflow cannot also have steps,
+  # so this is a second job rather than a second workflow: it runs in the same run,
+  # under the same `on:` and `concurrency:` blocks above, so the diagram and the
+  # firmware are one artifact set and there is no second thing to keep in step with
+  # the trigger policy.
+  #
+  # The diagram is rendered from config/temper.keymap and from the physical layout in
+  # boards/shields/temper/temper.dtsi at run time -- see scripts/keymap-diagram.sh -- so
+  # nothing here describes a key position.
+  keymap-diagram:
+    name: Keymap diagram
+    # Image and interpreter are both pinned. `ubuntu-latest` and a bare `python3` are
+    # moving references, and the picture is compared byte-for-byte against the committed
+    # copy, so neither the runner nor the Python may move on its own.
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the tree
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      # keymap-drawer 0.23.0 needs Python >= 3.12, and a full interpreter (venv +
+      # ensurepip) rather than a bare `python3` that may be missing either.
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: '3.12'
+
+      # Fails on a keymap that will not parse, a Binding and layout key that disagree,
+      # a missing Reserved Layer slot, or a partial/empty SVG. Nothing is published
+      # unless every layer of the keymap is in the picture.
+      - name: Render the diagram from the live Keymap
+        run: ./scripts/keymap-diagram.sh "$RUNNER_TEMP/temper_keymap.svg"
+
+      # Uploaded before the comparison below, on purpose: if the committed picture is
+      # stale, this run still carries the correct one, so fixing it is a download and
+      # a commit rather than a local toolchain install.
+      - name: Publish the diagram
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: keymap-diagram
+          path: ${{ runner.temp }}/temper_keymap.svg
+          if-no-files-found: error
+
+      # The README's picture is the only thing a reader sees, so it is held to the
+      # same standard as the artifact: it must be the render of the current keymap.
+      # Without this, `assets/temper_keymap.svg` is just another hand-maintained copy
+      # that can drift -- which is the defect this workflow exists to remove.
+      - name: The committed picture must match the Keymap
+        run: |
+          if cmp -s assets/temper_keymap.svg "$RUNNER_TEMP/temper_keymap.svg"; then
+            exit 0
+          fi
+          echo "::error file=assets/temper_keymap.svg::assets/temper_keymap.svg does not match the live Keymap. Run ./scripts/keymap-diagram.sh and commit the result, or download the keymap-diagram artifact from this run."
+          diff -u assets/temper_keymap.svg "$RUNNER_TEMP/temper_keymap.svg" | head -60 || true
+          exit 1
