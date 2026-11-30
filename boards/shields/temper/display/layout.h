@@ -138,10 +138,10 @@
  * profile digit to its right. The mark itself is still the placeholder rune until the
  * owner's isolated sheets arrive; its position is already the owner's, so swapping the
  * glyph does not move anything else. */
-#define TEMPER_CONN_Y 4
+#define TEMPER_CONN_Y 13    /* the owner: the marks were clipped at the top by 9 px */
 #define TEMPER_CONN_X 5
 #define TEMPER_CONN_PROFILE_X 17
-#define TEMPER_CONN_PROFILE_Y 5
+#define TEMPER_CONN_PROFILE_Y 13   /* travels with the mark */
 
 /* Connection indicator, Bluetooth: hud3 pastes the 9x11 rune at (100, 0) and
  * draws the profile digit at (111, 1) in the 12 px font. The digit's ink lands
