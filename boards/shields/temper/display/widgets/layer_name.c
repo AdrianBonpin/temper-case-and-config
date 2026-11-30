@@ -108,12 +108,21 @@ static void layer_name_update_cb(struct layer_name_state state) {
 }
 
 static struct layer_name_state layer_name_get_state(const zmk_event_t *eh) {
-    const struct zmk_layer_state_changed *ev = as_zmk_layer_state_changed(eh);
-    uint8_t index = ev ? ev->layer : (uint8_t)zmk_keymap_highest_layer_active();
-
-    /* Called with eh == NULL for the first paint, hence the getters rather than
-     * the event's payload. */
+    /*
+     * Always the HIGHEST ACTIVE layer, never the event's `layer`.
+     *
+     * zmk_layer_state_changed names the layer that changed and whether it is now on
+     * or off. A momentary layer raises it twice: once on press (on) and once on
+     * release (off). Reading `ev->layer` therefore re-displays the momentary layer
+     * on release, and because nothing else raises an event afterwards the name sticks
+     * until some other layer changes - which is exactly the bug this replaced.
+     *
+     * The getter is also what makes the first paint work, since it is called with
+     * eh == NULL.
+     */
     ARG_UNUSED(eh);
+
+    uint8_t index = (uint8_t)zmk_keymap_highest_layer_active();
 
     return (struct layer_name_state){
         .index = index,
