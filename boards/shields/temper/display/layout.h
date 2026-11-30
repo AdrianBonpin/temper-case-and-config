@@ -90,9 +90,9 @@
  * with their feet on one baseline. Both numbers are measured from the owner's
  * sheet, not chosen. */
 #define TEMPER_VALUE_RIGHT_X 21
-#define TEMPER_VALUE_BASELINE_Y 38   /* the owner: 4 px down from 34 */
+#define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP 0      /* the owner: digits flush, no gap at all */
+#define TEMPER_VALUE_GAP (-2)   /* the owner: still 1-2 px apart at 0 */
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
@@ -100,7 +100,10 @@
  * It sits at the sheet's own x for it, two pixels clear of the value's last
  * column. */
 #define TEMPER_CHARGE_X 24
-#define TEMPER_CHARGE_Y 30   /* the owner: 4 px down with the value */
+#define TEMPER_CHARGE_Y 31   /* travels with the value, one more pixel down */
+/* Caps Lock sits under the value, two rows below its baseline. */
+#define TEMPER_CAPS_X 14
+#define TEMPER_CAPS_Y 41
 #define TEMPER_CHARGE_WIDTH 5
 #define TEMPER_CHARGE_HEIGHT 8
 
@@ -109,7 +112,7 @@
 #define TEMPER_LAYER_BOTTOM_Y 123
 #define TEMPER_LAYER_X 14
 #define TEMPER_LAYER_GAP 2
-#define TEMPER_LAYER_MAX 5
+#define TEMPER_LAYER_MAX 4   /* the owner: four letters, locked down */
 /* The highest a letter may reach. Five wide letters (W is 20 px) would climb into the
  * value, so the stack stops here rather than trusting the letter count alone: the
  * worst case is a runtime fact, not a constant, because advances are a table. */
