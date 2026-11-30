@@ -89,10 +89,13 @@
 /* The value: digits in the bold face, right-aligned to the owner's last column,
  * with their feet on one baseline. Both numbers are measured from the owner's
  * sheet, not chosen. */
-#define TEMPER_VALUE_RIGHT_X 21
+/* The value stops short of the profile column. At 100% it is three digits wide and used
+ * to reach x 21, which is where the profile digit sits: the two collided and read as a
+ * single odd number. 18 leaves the profile its column at every reading. */
+#define TEMPER_VALUE_RIGHT_X 18
 #define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP 1      /* the owner: one pixel apart, plainly */
+#define TEMPER_VALUE_GAP 0      /* the owner: closer than 1 px */
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
@@ -144,10 +147,10 @@
 /* The marks share a BOTTOM, not a top. Placed by their top row, a 15 px mark and a
  * 17 px mark sit at different heights and the shorter one reads as "too low" - which is
  * exactly what the owner reported about the pairing mark. */
-#define TEMPER_CONN_BOTTOM_Y 28
+#define TEMPER_CONN_BOTTOM_Y 24   /* the owner: 4 px up */
 #define TEMPER_CONN_X 5
 #define TEMPER_CONN_PROFILE_X 20   /* the owner: 3 px right */
-#define TEMPER_CONN_PROFILE_Y 16   /* sits on the same bottom row as the marks */
+#define TEMPER_CONN_PROFILE_Y 12   /* travels with the marks, 4 px up */
 
 /* Connection indicator, Bluetooth: hud3 pastes the 9x11 rune at (100, 0) and
  * draws the profile digit at (111, 1) in the 12 px font. The digit's ink lands
