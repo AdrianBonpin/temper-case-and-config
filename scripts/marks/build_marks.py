@@ -38,7 +38,8 @@ SHEET_THRESHOLD = 45
 LETTER_SHEETS = [("a-h.jpg", "ABCDEFGH"), ("i-q.jpg", "IJKLMNOPQ")]
 # letters whose sheet could not be split, exported one file per letter
 LETTER_FILES = "rstuvwxyz"
-DIGIT_SHEET = "digits.jpg"
+# Digits: one sheet per weight, each a single column of ten bands.
+DIGIT_SHEETS = [("bat-num.png", "bold"), ("numbers.png", "regular")]
 # The connection marks, one file per mark, each alone in frame.
 MARKS = [
     ("ble-icon.png", "temper_mark_bt", "Bluetooth: a live link."),
@@ -107,15 +108,14 @@ def glyph_entry(panel_img):
 
 
 # --------------------------------------------------------------------- digits
-dig = load(DIGIT_SHEET)
-digit_bands = bands_of(dig, SHEET_THRESHOLD)
-if len(digit_bands) != 10:
-    sys.exit(f"digits: {len(digit_bands)} bands, want 10")
-
 DIGITS = {"bold": {}, "regular": {}}
-for i, (y0, y1) in enumerate(digit_bands):
-    for weight, x0, x1 in (("bold", 0, 15), ("regular", 16, 31)):
-        DIGITS[weight][str(i)] = glyph_entry(dig.crop((x0, y0, x1 + 1, y1 + 1)))
+for _fname, _weight in DIGIT_SHEETS:
+    _im = load(_fname)
+    _bands = bands_of(_im, SHEET_THRESHOLD)
+    if len(_bands) != 10:
+        sys.exit(f"{_fname}: {len(_bands)} bands, want 10")
+    for _i, (_y0, _y1) in enumerate(_bands):
+        DIGITS[_weight][str(_i)] = glyph_entry(_im.crop((0, _y0, _im.width, _y1 + 1)))
 
 # -------------------------------------------------------------------- letters
 LETTERS = {}
