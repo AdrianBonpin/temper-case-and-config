@@ -92,7 +92,7 @@
 #define TEMPER_VALUE_RIGHT_X 21
 #define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP (-2)   /* the owner: still 1-2 px apart at 0 */
+#define TEMPER_VALUE_GAP 1      /* the owner: one pixel apart, plainly */
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
