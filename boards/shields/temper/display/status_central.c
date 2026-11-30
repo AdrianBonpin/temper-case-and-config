@@ -95,26 +95,6 @@ lv_obj_t *zmk_display_status_screen(void) {
     lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(screen, lv_color_white(), LV_PART_MAIN);
 
-    /*
-     * CALIBRATION MARKERS - TEMPORARY, REMOVE ONCE THE MAPPING IS KNOWN.
-     *
-     * Four marks, one in each corner of the FRAMEBUFFER, each a different size so a
-     * single photograph identifies all four:
-     *
-     *     framebuffer (0,0)      3x3
-     *     framebuffer (127,0)    1x1
-     *     framebuffer (0,31)     2x2
-     *     framebuffer (127,31)   4x4
-     *
-     * Whichever corner of the mounting each size lands in is the mapping, measured
-     * rather than inferred. Delete this block, and its includes if they become
-     * unused, when the layout is finally placed.
-     */
-    temper_mono_filled_rect(screen, 0, 0, 3, 3);
-    temper_mono_filled_rect(screen, TEMPER_PANEL_WIDTH - 1, 0, 1, 1);
-    temper_mono_filled_rect(screen, 0, TEMPER_PANEL_HEIGHT - 1, 2, 2);
-    temper_mono_filled_rect(screen, TEMPER_PANEL_WIDTH - 4, TEMPER_PANEL_HEIGHT - 4, 4, 4);
-
     /* The strip, across the top. Each Widget places its own objects in panel
      * coordinates. */
     temper_widget_battery_level_create(&battery_level_widget, screen);

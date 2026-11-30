@@ -115,9 +115,24 @@
  * worst case is a runtime fact, not a constant, because advances are a table. */
 #define TEMPER_LAYER_TOP_LIMIT 46
 
-/* Panel -> framebuffer, stated once so no widget carries its own copy. */
-#define TEMPER_FB_X(panel_y) (TEMPER_PANEL_HEIGHT - 1 - (panel_y))
+/* Panel -> framebuffer, stated once so no widget carries its own copy.
+ *
+ * The panel is 32 across and 128 down; the framebuffer is 128 across and 32 down, so
+ * the panel's LENGTH is the framebuffer's WIDTH. Getting that wrong is not subtle:
+ * using PANEL_HEIGHT here folds the whole layout into the bottom quarter of the
+ * panel, because 31 - panel_y only ever reaches 31 of the 127 columns there are. It
+ * was wrong once, and the four-corner calibration is what found it.
+ */
+#define TEMPER_FB_X(panel_y) (TEMPER_PANEL_WIDTH - 1 - (panel_y))
 #define TEMPER_FB_Y(panel_x) (panel_x)
+
+/* A stored sprite is rotated, so its framebuffer width is its PANEL HEIGHT. Placing
+ * one by its top row therefore means converting the row its far edge lands on, not
+ * the row it starts at - which is `top + height - 1`, and the height is the sprite's
+ * own. Getting this wrong by one sprite height is what put the connection mark twenty
+ * pixels too high. */
+#define TEMPER_FB_X_FOR_SPRITE(panel_top_y, sprite_panel_height) \
+    (TEMPER_FB_X((panel_top_y) + (sprite_panel_height) - 1))
 
 /* The connection mark, in panel coordinates: alone at the top of the block, with the
  * profile digit to its right. The mark itself is still the placeholder rune until the
