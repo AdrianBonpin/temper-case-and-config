@@ -4,13 +4,16 @@
     "chocolate": {
       "frame_delay_ms": 0
     },
-    "dog": {
-      "frame_delay_ms": 125
-    },
     "night_sky": {
       "frame_delay_ms": 160
     },
     "rose": {
+      "frame_delay_ms": 0
+    },
+    "cat": {
+      "frame_delay_ms": 170
+    },
+    "onigiri": {
       "frame_delay_ms": 0
     }
   }
