@@ -98,35 +98,35 @@
       "frames": [
         {
           "master": "night_sky-0.png",
-          "pixels_sha256": "685e1fbcfa89097c9dbf9eb0da0cf9085368453bbe0f58c1fa04993f7695edf5"
+          "pixels_sha256": "39533c500132381a4ee2b67b05874ed41515cf8c62fee586fea1bd42a1282653"
         },
         {
           "master": "night_sky-1.png",
-          "pixels_sha256": "830aa5c634e887dc81d0eda0f39cad821c45ef11d17ff050258f84fbfee08dcd"
+          "pixels_sha256": "ec8f82b423ed0b785e930245e0e602485b0d0f50fb3437dcf80a083a347e5237"
         },
         {
           "master": "night_sky-2.png",
-          "pixels_sha256": "3b7017ac0c8ab9840b6c099228b8a8274c8827f0309841c37eae109c8ddc7aa1"
+          "pixels_sha256": "ae550127fa46516b5fcea6fef7db2406a03e4b305c844b3ce5140afa957de8ed"
         },
         {
           "master": "night_sky-3.png",
-          "pixels_sha256": "fdd1fe064aa843d1bbb39d22b4b05cd32d838c7badc9cb8b64dc6645bfb5e920"
+          "pixels_sha256": "da9147f6f9c3499fbaec77602ef9b8dbc7fc2576956a9a15db0c6f9bde763fd4"
         },
         {
           "master": "night_sky-4.png",
-          "pixels_sha256": "0b272807971fd840ce44c012069138c712f9ab988822b7c78fbb245c02de1edd"
+          "pixels_sha256": "58f19c101f329541ecfbb2cb64cc8f03f4dd1aa5ef93c30bfedf8907342d7fdf"
         },
         {
           "master": "night_sky-5.png",
-          "pixels_sha256": "6c5378df41e0b2d93a2e79f23da27d24c7a7168d557c7ed41afbb9792bac07fc"
+          "pixels_sha256": "c2ba1fb8d5bb6375356530827131bb6fccdc6ec13b340dce1257faa43a248dc3"
         },
         {
           "master": "night_sky-6.png",
-          "pixels_sha256": "ea2c1d637cf0f2fe081b7e219b4542a08e6936a0a1a562d44b643215909227cc"
+          "pixels_sha256": "3d1b3b808677aed475ec428ea3118a957027c2276a18560e9ba45d393579f304"
         },
         {
           "master": "night_sky-7.png",
-          "pixels_sha256": "98190c4ff75cb59f2fbbb4eb8bd4067c1eb35b4f7bf41799917d9d38f14ada8d"
+          "pixels_sha256": "9b242d2e6d83c1766183cf7601f5fd41edb578b18024b21502356857b06ee0eb"
         }
       ],
       "intrudes_reserved_corner": false,
