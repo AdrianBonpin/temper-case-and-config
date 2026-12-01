@@ -30,8 +30,13 @@ struct temper_widget_battery_level {
     /* Caps Lock, below the value. */
     lv_obj_t *caps;
 
+#if TEMPER_DEBUG_MV
+    lv_obj_t *mv[4];
+#endif
+
+
     /* Diagnostic only: the ten digits, stacked. */
-    lv_obj_t *test[10];
+    lv_obj_t *test[3];
     lv_obj_t *test_dash;
 };
 

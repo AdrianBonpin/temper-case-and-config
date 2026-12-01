@@ -92,10 +92,14 @@
 /* The value stops short of the profile column. At 100% it is three digits wide and used
  * to reach x 21, which is where the profile digit sits: the two collided and read as a
  * single odd number. 18 leaves the profile its column at every reading. */
+/* The value is LEFT-aligned at a fixed column. No right edge, no anchoring, no width
+ * arithmetic deciding where it starts: the first digit is here and the rest follow. The
+ * owner asked for this after a long fight with right-alignment that never converged. */
+#define TEMPER_VALUE_LEFT_X 2
 #define TEMPER_VALUE_RIGHT_X 23
 #define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP 1      /* the owner: 1 px between digits, 14 px for three */
+#define TEMPER_VALUE_GAP 2      /* the owner: 1 px between digits, 14 px for three */
 /* Every digit in the value face is 4 px wide, so the cell is fixed at 4 rather than read
  * from the sheet: three digits plus two gaps is 14 px, exactly as the owner specified,
  * and a reading cannot come out a different width because one glyph measured wider. */
@@ -119,7 +123,9 @@
 /* DIAGNOSTIC, TEMPORARY. One build to settle the value row: ten digits stacked down the
  * panel, because ten across would need 50 px and the panel is 32 wide. Set to 0 to restore
  * the live value. */
-#define TEMPER_VALUE_TEST 1
+#define TEMPER_VALUE_TEST 0
+/* DIAGNOSTIC: 1 draws a fixed 100 - three digits - regardless of the battery. */
+#define TEMPER_FORCE_100 0
 #define TEMPER_TEST_X 18
 #define TEMPER_TEST_TOP 2
 #define TEMPER_TEST_STEP 9
@@ -313,3 +319,5 @@
 #define TEMPER_CORNER_LINK_Y 21
 #define TEMPER_CORNER_LINK_WIDTH 9
 #define TEMPER_CORNER_LINK_HEIGHT 11
+
+

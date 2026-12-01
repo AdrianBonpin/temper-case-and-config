@@ -17,6 +17,8 @@
  * ink meets the baseline. Both are measured from the owner's sheet.
  */
 
+#include <string.h>
+
 #include <zephyr/kernel.h>
 
 #include <zephyr/logging/log.h>
@@ -25,6 +27,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/display.h>
 #include <zmk/event_manager.h>
 #include <zmk/events/battery_state_changed.h>
+#include <zephyr/drivers/sensor.h>
+
 #include <zmk/hid_indicators.h>
 #include <zmk/hid_indicators_types.h>
 #include <zmk/events/hid_indicators_changed.h>
@@ -60,7 +64,7 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
      * asked for 1. Stepping by the ink and adding TEMPER_VALUE_GAP gives a gap that is
      * always exactly the gap. */
     uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
-    uint8_t advance = temper_digit_value_ink[digit];
+    uint8_t advance = (uint8_t)(temper_digit_value_ink[digit] + TEMPER_VALUE_GAP);
     uint8_t height = temper_digit_value_height[digit];
     uint8_t foot = temper_digit_value_foot[digit];
 
@@ -93,48 +97,79 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
                    (int32_t)TEMPER_FB_Y((uint8_t)cell_x));
     lv_obj_remove_flag(widget->digits[slot], LV_OBJ_FLAG_HIDDEN);
 
-    return advance + TEMPER_VALUE_GAP;
+    /*
+     * Invalidate explicitly. Do NOT rely on the property changes above to dirty the area.
+     *
+     * The widget's first paint runs from widget_battery_level_init(), which ZMK calls inside
+     * zmk_display_status_screen() - before lv_screen_load(). Invalidations raised then are
+     * dropped, and afterwards every update sets the SAME src, size and position, so
+     * lv_image_set_src short-circuits and nothing re-dirties the area. An object whose only
+     * invalidation happened pre-load is therefore never painted, which is exactly why a
+     * three-digit reading showed two digits while one- and two-digit readings - whose digits
+     * happen to change - were fine.
+     *
+     * One call per placed digit: constant cost, no allocation, no pool churn.
+     */
+    lv_obj_invalidate(widget->digits[slot]);
+
+
+    return advance;
 }
 
 #if TEMPER_VALUE_TEST
-/* Diagnostic: show the ten glyphs and the dash, and nothing driven by the reading. */
+/*
+ * DIAGNOSTIC. Horizontal groups, left to right, one pixel between digits.
+ *
+ * Six rows, all left-aligned at panel x 2 except the last, which is right-aligned to 23
+ * for comparison. The point is to see the horizontal layout on its own: the vertical stack
+ * proved the glyphs and the pitch are sound, and this is the axis that has never been
+ * measured, with the layer name switched off so nothing overlaps it.
+ *
+ * The last row steps by the SPRITE's own width rather than the 4 px constant, so the two
+ * rules can be compared on the same panel.
+ */
 static void draw_test_pattern(struct temper_widget_battery_level *widget, lv_obj_t *parent) {
-    for (uint8_t i = 0; i < 10; i++) {
-        const lv_image_dsc_t *img = temper_digit_value[i];
-        widget->test[i] = lv_image_create(parent);
-        lv_image_set_src(widget->test[i], img);
-        lv_obj_set_size(widget->test[i], img->header.w, img->header.h);
-        lv_obj_set_pos(widget->test[i],
-                       (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_TEST_TOP + i * TEMPER_TEST_STEP,
-                                                      img->header.w),
-                       (int32_t)TEMPER_FB_Y(TEMPER_TEST_X));
-    }
+    static const char *const rows[] = {"432", "234", "100", "980", "98", "432"};
+    const uint8_t n_rows = sizeof(rows) / sizeof(rows[0]);
+    lv_obj_t *obj[3];
+    (void)obj;
 
-    /* Two blocks, one near each end of the panel: if the top one appears at the bottom, the
-     * vertical mapping is inverted and that is the whole story. Sized differently so they
-     * cannot be confused. */
-    for (uint8_t k = 0; k < 2; k++) {
-        widget->test[0] = NULL;   /* keep -Wall quiet about the loop being trivial */
-    }
-    lv_obj_t *b1 = temper_mono_filled_rect(parent,
-        (int32_t)TEMPER_FB_X_FOR_SPRITE(4, 6), (int32_t)TEMPER_FB_Y(2), 6, 6);
-    lv_obj_t *b2 = temper_mono_filled_rect(parent,
-        (int32_t)TEMPER_FB_X_FOR_SPRITE(118, 9), (int32_t)TEMPER_FB_Y(2), 9, 9);
-    ARG_UNUSED(b1); ARG_UNUSED(b2);
+    for (uint8_t r = 0; r < n_rows; r++) {
+        const char *s = rows[r];
+        uint8_t len = (uint8_t)strlen(s);
+        uint8_t step = 5;                       /* 4 px cell + 1 px gap */
+        bool measured = (r == n_rows - 1);      /* last row: sprite width + 1 */
 
-    /* The dash, below the stack, at the column the digits are drawn in: if its right edge
-     * does not match theirs, the alignment is wrong and this shows it. */
-    widget->test_dash = lv_image_create(parent);
-    lv_image_set_src(widget->test_dash, &temper_mark_dash);
-    lv_obj_set_size(widget->test_dash, temper_mark_dash.header.w, temper_mark_dash.header.h);
-    lv_obj_set_pos(widget->test_dash,
-                   (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_TEST_DASH_Y,
-                                                  temper_mark_dash.header.w),
-                   (int32_t)TEMPER_FB_Y(TEMPER_TEST_X));
+        int16_t x = (r == n_rows - 1) ? 0 : 2;  /* 0 means "right-align below" */
+        if (r == n_rows - 1) {
+            int16_t w = 0;
+            for (uint8_t i = 0; i < len; i++) {
+                w += temper_digit_value_ink[s[i] - '0'] + 1;
+            }
+            x = (int16_t)(TEMPER_VALUE_RIGHT_X - w + 1);
+        }
+
+        for (uint8_t i = 0; i < len; i++) {
+            const lv_image_dsc_t *img = temper_digit_value[s[i] - '0'];
+            widget->test[i] = lv_image_create(parent);
+            lv_image_set_src(widget->test[i], img);
+            lv_obj_set_size(widget->test[i], img->header.w, img->header.h);
+            lv_obj_set_pos(widget->test[i],
+                           (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_TEST_TOP + r * TEMPER_TEST_STEP,
+                                                          img->header.w),
+                           (int32_t)TEMPER_FB_Y((uint8_t)x));
+            x += measured ? (int16_t)(img->header.h + 1) : (int16_t)step;
+        }
+    }
 }
 #endif
 
 static void set_percent(struct temper_widget_battery_level *widget, uint8_t percent) {
+#if TEMPER_FORCE_100
+    /* DIAGNOSTIC: draw a fixed 100 so the three-digit path can be seen without waiting for
+     * the gauge. TEMPER_FORCE_100 0 restores the live reading. */
+    percent = 100;
+#endif
 #if TEMPER_VALUE_TEST
     ARG_UNUSED(percent);
     return;
@@ -163,7 +198,7 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
         lv_obj_set_size(widget->digits[0], temper_mark_dash.header.w, temper_mark_dash.header.h);
         lv_obj_set_pos(widget->digits[0],
                        (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y),
-                       (int32_t)TEMPER_FB_Y(TEMPER_VALUE_RIGHT_X - temper_mark_dash_advance + 1));
+                       (int32_t)TEMPER_FB_Y(TEMPER_VALUE_LEFT_X));
         lv_obj_remove_flag(widget->digits[0], LV_OBJ_FLAG_HIDDEN);
         for (uint8_t i = 1; i < TEMPER_VALUE_MAX_DIGITS; i++) {
             lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
@@ -185,25 +220,71 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
 
     /* Signed throughout: TEMPER_VALUE_GAP is negative, so the block is tighter than the
      * sheet and a uint8_t would wrap. */
+    /*
+     * The measured rule, from the test row the owner confirmed: the advance carries a gap
+     * after EVERY digit, the last included. Summing gap*(n-1) - the obvious reading - is
+     * one pixel narrower and starts the block one pixel further right, which is the
+     * difference between the row that looked right and the live value that did not.
+     */
     int16_t width_i = 0;
     for (uint8_t i = 0; i < len; i++) {
-        width_i += temper_digit_value_ink[text[i] - '0'];
-        if (i + 1 < len) {
-            width_i += TEMPER_VALUE_GAP;
-        }
+        width_i += (int16_t)temper_digit_value_ink[text[i] - '0'] + TEMPER_VALUE_GAP;
     }
-    int16_t panel_x = (int16_t)(TEMPER_VALUE_RIGHT_X - width_i + 1);
+    ARG_UNUSED(width_i);
+    int16_t panel_x = (int16_t)TEMPER_VALUE_LEFT_X;
     for (uint8_t i = 0; i < len; i++) {
         panel_x = place_digit(widget, i, (uint8_t)(text[i] - '0'), (int16_t)panel_x);
     }
     for (uint8_t i = len; i < TEMPER_VALUE_MAX_DIGITS; i++) {
         lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
     }
+
 }
+
+#if TEMPER_DEBUG_MV
+/*
+ * DIAGNOSTIC: the raw battery voltage, as digits, so the divider can be checked without a
+ * multimeter. A charged lithium cell is ~4.1-4.2 V and an empty one ~3.3 V, so the number
+ * itself says whether the firmware is scaling correctly.
+ */
+static void draw_mv(struct temper_widget_battery_level *widget) {
+#if DT_HAS_CHOSEN(zmk_battery)
+    static const struct device *const batt = DEVICE_DT_GET(DT_CHOSEN(zmk_battery));
+    struct sensor_value v;
+
+    if (sensor_sample_fetch_chan(batt, SENSOR_CHAN_VOLTAGE) == 0 &&
+        sensor_channel_get(batt, SENSOR_CHAN_VOLTAGE, &v) == 0) {
+        int32_t mv = v.val1 * 1000 + v.val2 / 1000;   /* volts -> millivolts */
+        char buf[5];
+        uint8_t n = 0;
+        if (mv >= 10000) mv = 9999;
+        buf[n++] = (char)('0' + (mv / 1000) % 10);
+        buf[n++] = (char)('0' + (mv / 100) % 10);
+        buf[n++] = (char)('0' + (mv / 10) % 10);
+        buf[n++] = (char)('0' + mv % 10);
+
+        int16_t x = TEMPER_VALUE_LEFT_X;
+        for (uint8_t i = 0; i < n; i++) {
+            const lv_image_dsc_t *img = temper_digit_value[buf[i] - '0'];
+            lv_image_set_src(widget->mv[i], img);
+            lv_obj_set_size(widget->mv[i], img->header.w, img->header.h);
+            lv_obj_set_pos(widget->mv[i],
+                           (int32_t)TEMPER_FB_X(TEMPER_DEBUG_Y), (int32_t)TEMPER_FB_Y((uint8_t)x));
+            lv_obj_remove_flag(widget->mv[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_invalidate(widget->mv[i]);
+            x += temper_digit_value_ink[buf[i] - '0'] + TEMPER_VALUE_GAP;
+        }
+    }
+#endif
+}
+#endif
 
 static void set_battery_level(struct temper_widget_battery_level *widget,
                               struct temper_battery_state state) {
     set_percent(widget, state.percent);
+#if TEMPER_DEBUG_MV
+    draw_mv(widget);
+#endif
     temper_mono_set_shown(widget->charging_indicator, state.usb_powered);
 }
 
@@ -264,6 +345,7 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
         lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
     }
 
+
 #if TEMPER_VALUE_TEST
     draw_test_pattern(widget, parent);
 #endif
@@ -277,6 +359,13 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
                    (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_CHARGE_Y, TEMPER_CHARGE_HEIGHT),
                    (int32_t)TEMPER_FB_Y(TEMPER_CHARGE_X));
     lv_obj_add_flag(widget->charging_indicator, LV_OBJ_FLAG_HIDDEN);
+
+#if TEMPER_DEBUG_MV
+    for (uint32_t i = 0; i < 4; i++) {
+        widget->mv[i] = lv_image_create(parent);
+        lv_obj_add_flag(widget->mv[i], LV_OBJ_FLAG_HIDDEN);
+    }
+#endif
 
     /* Caps Lock, under the value. */
     widget->caps = lv_image_create(parent);

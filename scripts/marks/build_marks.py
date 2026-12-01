@@ -96,6 +96,23 @@ def bands_of(im, thr):
     return out
 
 
+def pad_to_cell(g, cell):
+    """Centre a trimmed glyph in a fixed-width cell.
+
+    The owner drew every digit in a 4 px cell; trimming to ink made "1" three pixels wide,
+    so a reading containing a 1 was laid out against a different width than one without.
+    The cell is the design, the ink is what happens to be lit.
+    """
+    if g["w"] >= cell:
+        return g
+    pad_left = (cell - g["w"]) // 2
+    out = Image.new("L", (cell, g["img"].height), 0)
+    out.paste(g["img"], (pad_left, 0))
+    g["img"] = out
+    g["w"] = cell
+    return g
+
+
 def glyph_entry(panel_img):
     """A trimmed panel-oriented glyph plus the two numbers the layout needs."""
     core = trim(panel_img, PIXEL_THRESHOLD)
@@ -116,7 +133,8 @@ for _fname, _weight in DIGIT_SHEETS:
     if len(_bands) != 10:
         sys.exit(f"{_fname}: {len(_bands)} bands, want 10")
     for _i, (_y0, _y1) in enumerate(_bands):
-        DIGITS[_weight][str(_i)] = glyph_entry(_im.crop((0, _y0, _im.width, _y1 + 1)))
+        DIGITS[_weight][str(_i)] = pad_to_cell(
+            glyph_entry(_im.crop((0, _y0, _im.width, _y1 + 1))), 4)
 
 # -------------------------------------------------------------------- letters
 LETTERS = {}
@@ -165,7 +183,7 @@ for fname, symbol, doc in MARKS:
 # wide as the value face's '0', so it reads as a missing number rather than a zero.
 # The dash is an 8-row cell like every digit, with the line three rows down, so it sits
 # on the same baseline and reads as a missing digit rather than a floating mark.
-DASH_W, DASH_H, DASH_ROW = 4, 8, 3
+DASH_W, DASH_H, DASH_ROW = 4, 8, 4
 _dash = Image.new("L", (DASH_W, DASH_H), 0)
 for _x in range(DASH_W):
     _dash.putpixel((_x, DASH_ROW), 255)
