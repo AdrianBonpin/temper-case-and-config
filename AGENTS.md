@@ -7,7 +7,7 @@ little C for the display. It has no build entry point of its own — the shield'
 is compiled by ZMK's build when a temper shield is selected — and no test suite. Firmware is built
 by GitHub Actions and published as `.uf2` artifacts.
 
-There are no unit tests and no linter. The build is the gate: three matrix entries must compile,
+There are no unit tests and no linter. The build is the gate: four matrix entries must compile,
 produce a `.uf2` each, and the Keymap diagram must match the committed picture. What a build
 cannot say — whether a half sleeps, pairs, types or lights its panel — is checked on hardware.
 
@@ -30,7 +30,7 @@ Two documents are part of the design, not decoration:
 | Build harness | `build-user-config.yml` from the **same** fork commit | `.github/workflows/build.yml` |
 | Board identifier | `nice_nano//zmk` | `build.yaml` and every local build |
 | Shields | `temper_left` (Central) and `temper_right` (Peripheral) here; `settings_reset` comes from the base | `boards/shields/temper/`, and `app/boards/shields/settings_reset` in the fork |
-| Matrix entries | three, one per artifact | `build.yaml` |
+| Matrix entries | four: the Central half, the Peripheral half twice (default `chocolate` and the animated `night_sky`), and settings reset | `build.yaml` |
 | Default branch | `prod` | the remote |
 | Previous release | tag `v1.0.0`, three `.uf2` assets, published and still available | GitHub releases |
 | Display | owned: two Status Screens, Widgets, I1 icon descriptors, Artwork data | `boards/shields/temper/display/` |
@@ -88,8 +88,8 @@ grep -n 'uses:' .github/workflows/build.yml  # ...build-user-config.yml@504adc5b
    `name-blocklist`, the override in `config/west.yml` silently keeps the *old* tree: those pins
    win over the import by design, so a bump that does not update them pins Zephyr to the previous
    commit while the firmware moves. Carry the three revisions across in the same commit.
-6. Build all three matrix entries — a pull request into `prod`, or a dispatch on your branch.
-   Expect three `zmk.uf2` and **zero** `attempt to assign the value … to the undefined symbol`
+6. Build all four matrix entries — a pull request into `prod`, or a dispatch on your branch.
+   Expect four `zmk.uf2` and **zero** `attempt to assign the value … to the undefined symbol`
    lines in the logs. An inert line is how a symbol that was renamed or removed on the new base
    shows up, and it is silent unless you look.
 7. If the new base moved Zephyr or the graphics library, treat it as a migration rather than a
@@ -220,7 +220,7 @@ not in a build command, not in another document.
 ## What starts a build, and what does not
 
 `.github/workflows/build.yml` is the authority; this table is a reading of it. Each admitted run
-builds all three matrix entries and stores a merged artifact, so a run is only admitted when it is
+builds all four matrix entries and stores a merged artifact, so a run is only admitted when it is
 worth the storage.
 
 | Event | Build? | Why |
@@ -290,8 +290,8 @@ west init -l app      # prints: Initialized. Now run "west update" inside /ws/zm
 west update --narrow -o=--depth=1
 ```
 
-Then build from the workspace root, `/ws/zmk`. These are the three entries of `build.yaml`, with
-this checkout mounted at `/repo` — run against the pinned base, all three exit 0 and produce a
+Then build from the workspace root, `/ws/zmk`. These are the four entries of `build.yaml`, with
+this checkout mounted at `/repo` — run against the pinned base, all four exit 0 and produce a
 `zmk.uf2`:
 
 ```sh
@@ -304,6 +304,11 @@ west build -s app -d build/left -b nice_nano//zmk -p always -S studio-rpc-usb-ua
 # Peripheral half — the Artwork is a build argument; `chocolate` is the default piece
 west build -s app -d build/right -b nice_nano//zmk -p always -- \
   -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_right -DTEMPER_ARTWORK=chocolate
+
+# Peripheral half again — the animated piece, shipped beside the default so the panel
+# can be switched by flashing one file
+west build -s app -d build/right-night-sky -b nice_nano//zmk -p always -- \
+  -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_right -DTEMPER_ARTWORK=night_sky
 
 # Settings reset — no snippet, no display, no keyboard behaviour
 west build -s app -d build/reset -b nice_nano//zmk -p always -- \
@@ -665,7 +670,7 @@ shifting sideways.
 7. **`case/**` is not firmware.** A change there should need no build; leave the case documentation
    and models alone when working on firmware.
 8. **`prod` is trunk.** Work on a feature branch, open a pull request into `prod`, squash-merge.
-9. **The build is the only automated gate.** Run all three matrix entries before claiming a
+9. **The build is the only automated gate.** Run all four matrix entries before claiming a
    firmware change works, and read the log for inert Kconfig lines rather than assuming a green
    build means the settings landed.
 10. **Keep the vocabulary.** `GLOSSARY.md` is normative. It defines each term this project uses

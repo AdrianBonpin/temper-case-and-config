@@ -1,6 +1,6 @@
 name: Build ZMK firmware
 
-# Trigger policy. Every run builds all three matrix entries and stores a merged
+# Trigger policy. Every run builds all four matrix entries and stores a merged
 # firmware artifact, so a run is only admitted when it is worth the storage:
 #
 #   push to prod   only when the change can reach the firmware. A case model, a
