@@ -56,155 +56,74 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
  * the panel: that is what spans the baseline, and `foot` says where inside that
  * span the real ink ends.
  */
-static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t slot,
-                           uint8_t digit, int16_t panel_x) {
-    const lv_image_dsc_t *img = temper_digit_value[digit];
-    /* The advance IS the ink. A fixed 4 px cell is wider than most glyphs' ink, and the
-     * leftover is drawn as extra space: the owner measured 3 px between digits where they
-     * asked for 1. Stepping by the ink and adding TEMPER_VALUE_GAP gives a gap that is
-     * always exactly the gap. */
-    uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
-    uint8_t advance = (uint8_t)(temper_digit_value_ink[digit] + TEMPER_VALUE_GAP);
-    uint8_t height = temper_digit_value_height[digit];
-    uint8_t foot = temper_digit_value_foot[digit];
-
-    lv_image_set_src(widget->digits[slot], img);
-    lv_obj_set_size(widget->digits[slot], img->header.w, img->header.h);
-
-    /* The sprite's framebuffer x is the panel y of its far edge: put its ink foot
-     * on the baseline and the rest follows. */
-    /*
-     * Right-aligned INSIDE the cell, not left-aligned into it.
-     *
-     * A digit's ink can be narrower than the 4 px cell - a "1" is 3 px - and placing every
-     * glyph at the cell's left edge leaves the bearing on the right, so the ones digit's
-     * ink stops short of where the missing-reading dash ends. The owner sees that as the
-     * value not being right-aligned. Shifting by (cell - ink) puts every digit's ink
-     * flush with the cell's right edge, which is the same edge the dash ends on.
-     */
-    /*
-     * The shift may only move a glyph RIGHT, never left.
-     *
-     * `numbers.png` digits can carry five pixels of ink in a four pixel cell, so
-     * (advance - ink) goes negative and dragged every glyph a pixel left - which read as
-     * the block being left-aligned and the ones digit not reaching the dash's edge. Ink
-     * wider than the cell is the artwork's business; the cell is the layout's.
-     */
-    int32_t cell_x = (int32_t)panel_x;
-
-    lv_obj_set_pos(widget->digits[slot],
-                   (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
-                   (int32_t)TEMPER_FB_Y((uint8_t)cell_x));
-    lv_obj_remove_flag(widget->digits[slot], LV_OBJ_FLAG_HIDDEN);
-
-    /*
-     * Invalidate explicitly. Do NOT rely on the property changes above to dirty the area.
-     *
-     * The widget's first paint runs from widget_battery_level_init(), which ZMK calls inside
-     * zmk_display_status_screen() - before lv_screen_load(). Invalidations raised then are
-     * dropped, and afterwards every update sets the SAME src, size and position, so
-     * lv_image_set_src short-circuits and nothing re-dirties the area. An object whose only
-     * invalidation happened pre-load is therefore never painted, which is exactly why a
-     * three-digit reading showed two digits while one- and two-digit readings - whose digits
-     * happen to change - were fine.
-     *
-     * One call per placed digit: constant cost, no allocation, no pool churn.
-     */
-    lv_obj_invalidate(widget->digits[slot]);
-
-
-    return advance;
-}
-
-#if TEMPER_VALUE_TEST
 /*
- * DIAGNOSTIC. Horizontal groups, left to right, one pixel between digits.
+ * Compose one glyph into the value block.
  *
- * Six rows, all left-aligned at panel x 2 except the last, which is right-aligned to 23
- * for comparison. The point is to see the horizontal layout on its own: the vertical stack
- * proved the glyphs and the pitch are sound, and this is the axis that has never been
- * measured, with the layer name switched off so nothing overlaps it.
- *
- * The last row steps by the SPRITE's own width rather than the 4 px constant, so the two
- * rules can be compared on the same panel.
+ * The block is one byte per row: a rotated digit sprite is 8 px wide (its PANEL height)
+ * and 4 rows tall (its PANEL width), and so is the block, so a glyph is copied row for
+ * row with no shifting. `row` is the glyph's first row in the block, which is its position
+ * along the panel minus the block's origin.
  */
-static void draw_test_pattern(struct temper_widget_battery_level *widget, lv_obj_t *parent) {
-    static const char *const rows[] = {"432", "234", "100", "980", "98", "432"};
-    const uint8_t n_rows = sizeof(rows) / sizeof(rows[0]);
-    lv_obj_t *obj[3];
-    (void)obj;
+static void compose_glyph(uint8_t *pixels, uint8_t row, const lv_image_dsc_t *img) {
+    const uint8_t *src = (const uint8_t *)img->data + 8;   /* past the palette */
 
-    for (uint8_t r = 0; r < n_rows; r++) {
-        const char *s = rows[r];
-        uint8_t len = (uint8_t)strlen(s);
-        uint8_t step = 5;                       /* 4 px cell + 1 px gap */
-        bool measured = (r == n_rows - 1);      /* last row: sprite width + 1 */
-
-        int16_t x = (r == n_rows - 1) ? 0 : 2;  /* 0 means "right-align below" */
-        if (r == n_rows - 1) {
-            int16_t w = 0;
-            for (uint8_t i = 0; i < len; i++) {
-                w += temper_digit_value_ink[s[i] - '0'] + 1;
-            }
-            x = (int16_t)(TEMPER_VALUE_RIGHT_X - w + 1);
-        }
-
-        for (uint8_t i = 0; i < len; i++) {
-            const lv_image_dsc_t *img = temper_digit_value[s[i] - '0'];
-            widget->test[i] = lv_image_create(parent);
-            lv_image_set_src(widget->test[i], img);
-            lv_obj_set_size(widget->test[i], img->header.w, img->header.h);
-            lv_obj_set_pos(widget->test[i],
-                           (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_TEST_TOP + r * TEMPER_TEST_STEP,
-                                                          img->header.w),
-                           (int32_t)TEMPER_FB_Y((uint8_t)x));
-            x += measured ? (int16_t)(img->header.h + 1) : (int16_t)step;
+    for (uint8_t r = 0; r < img->header.h; r++) {
+        if ((uint8_t)(row + r) < TEMPER_VALUE_BLOCK_H) {
+            pixels[row + r] = src[r * img->header.stride];
         }
     }
 }
-#endif
+
+/* Point the descriptor at the block and repaint. One object, one area. */
+static void flush_value(struct temper_widget_battery_level *w) {
+    w->value_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+    w->value_dsc.header.cf = LV_COLOR_FORMAT_I1;
+    w->value_dsc.header.flags = 0;
+    w->value_dsc.header.w = TEMPER_VALUE_BLOCK_W;
+    w->value_dsc.header.h = TEMPER_VALUE_BLOCK_H;
+    w->value_dsc.header.stride = 1;
+    w->value_dsc.header.reserved_2 = 0;
+    w->value_dsc.data_size = (uint32_t)sizeof(w->value_data);
+    w->value_dsc.data = w->value_data;
+
+    lv_image_set_src(w->value, &w->value_dsc);
+    lv_obj_set_size(w->value, TEMPER_VALUE_BLOCK_W, TEMPER_VALUE_BLOCK_H);
+    lv_obj_set_pos(w->value, (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y),
+                   (int32_t)TEMPER_FB_Y(TEMPER_VALUE_LEFT_X));
+    lv_obj_remove_flag(w->value, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_invalidate(w->value);
+}
 
 static void set_percent(struct temper_widget_battery_level *widget, uint8_t percent) {
 #if TEMPER_FORCE_100
-    /* DIAGNOSTIC: draw a fixed 100 so the three-digit path can be seen without waiting for
-     * the gauge. TEMPER_FORCE_100 0 restores the live reading. */
     percent = 100;
 #endif
 #if TEMPER_VALUE_TEST
     ARG_UNUSED(percent);
     return;
 #endif
-    /*
-     * The number the firmware holds, with no invented sentinel.
-     *
-     * zmk_battery_state_of_charge() is 0..100 and has no "unknown" value: it reads 0
-     * until the first successful sample and 0 again at genuinely empty, and the two
-     * are indistinguishable. Rather than draw a sentinel that would also have to be
-     * drawn for a real 0 %, this shows the measurement as it is.
-     */
-    char text[TEMPER_VALUE_MAX_DIGITS + 1];
-    uint8_t len = 0;
+    uint8_t *pixels = widget->value_data + 8;      /* past the palette */
+
+    /* Background first: a lit BIT is a dark pixel on this panel, so an empty area is
+     * all ones. The glyph rows carry the same convention. */
+    memset(pixels, 0xff, TEMPER_VALUE_BLOCK_H);
 
     /*
-     * A reading the firmware cannot give is drawn as a dash, not as a zero.
+     * Zero draws the dash, not a "0".
      *
      * zmk_battery_state_of_charge() has no "unknown": it reports 0 until the first
-     * successful sample and 0 again at genuinely empty. Those two are indistinguishable
-     * here, and drawing a confident "0" for the ambiguous one claims knowledge the
-     * firmware does not have. So 0 draws the dash.
+     * successful sample and 0 again at genuinely empty, and the two are
+     * indistinguishable. Drawing a confident "0" for the ambiguous one claims knowledge
+     * the firmware does not have.
      */
     if (percent == 0) {
-        lv_image_set_src(widget->digits[0], &temper_mark_dash);
-        lv_obj_set_size(widget->digits[0], temper_mark_dash.header.w, temper_mark_dash.header.h);
-        lv_obj_set_pos(widget->digits[0],
-                       (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y),
-                       (int32_t)TEMPER_FB_Y(TEMPER_VALUE_LEFT_X));
-        lv_obj_remove_flag(widget->digits[0], LV_OBJ_FLAG_HIDDEN);
-        for (uint8_t i = 1; i < TEMPER_VALUE_MAX_DIGITS; i++) {
-            lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
-        }
+        compose_glyph(pixels, 0, &temper_mark_dash);
+        flush_value(widget);
         return;
     }
+
+    char text[TEMPER_VALUE_MAX_DIGITS + 1];
+    uint8_t len = 0;
 
     if (percent >= 100) {
         text[len++] = '1';
@@ -218,27 +137,12 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
     }
     text[len] = '\0';
 
-    /* Signed throughout: TEMPER_VALUE_GAP is negative, so the block is tighter than the
-     * sheet and a uint8_t would wrap. */
-    /*
-     * The measured rule, from the test row the owner confirmed: the advance carries a gap
-     * after EVERY digit, the last included. Summing gap*(n-1) - the obvious reading - is
-     * one pixel narrower and starts the block one pixel further right, which is the
-     * difference between the row that looked right and the live value that did not.
-     */
-    int16_t width_i = 0;
     for (uint8_t i = 0; i < len; i++) {
-        width_i += (int16_t)temper_digit_value_ink[text[i] - '0'] + TEMPER_VALUE_GAP;
-    }
-    ARG_UNUSED(width_i);
-    int16_t panel_x = (int16_t)TEMPER_VALUE_LEFT_X;
-    for (uint8_t i = 0; i < len; i++) {
-        panel_x = place_digit(widget, i, (uint8_t)(text[i] - '0'), (int16_t)panel_x);
-    }
-    for (uint8_t i = len; i < TEMPER_VALUE_MAX_DIGITS; i++) {
-        lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
+        compose_glyph(pixels, (uint8_t)(i * TEMPER_VALUE_PITCH),
+                      temper_digit_value[text[i] - '0']);
     }
 
+    flush_value(widget);
 }
 
 #if TEMPER_DEBUG_MV
@@ -353,9 +257,14 @@ ZMK_SUBSCRIPTION(widget_caps, zmk_hid_indicators_changed);
 
 int temper_widget_battery_level_create(struct temper_widget_battery_level *widget,
                                        lv_obj_t *parent) {
-    for (uint32_t i = 0; i < TEMPER_VALUE_MAX_DIGITS; i++) {
-        widget->digits[i] = lv_image_create(parent);
-        lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
+    /* The palette is part of the I1 format even though a one-bit panel never consults it:
+     * index 0 the unlit entry, index 1 the lit one, matching the generated sprites. */
+    static const uint8_t palette[8] = {0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff, 0xff};
+    memcpy(widget->value_data, palette, sizeof(palette));
+
+    widget->value = lv_image_create(parent);
+    if (widget->value == NULL) {
+        return -ENOMEM;
     }
 
 

@@ -38,8 +38,15 @@ struct peripheral_link_state {
 
 static void set_link(struct temper_widget_peripheral_link *widget,
                      struct peripheral_link_state state) {
-    lv_image_set_src(widget->mark,
-                     state.connected ? &temper_mark_bt : &temper_mark_bt_pair);
+    /* The size must follow the source. The two marks are different shapes - the pairing
+     * mark is four rows taller - and lv_image_set_src does not resize the object, so
+     * swapping the source alone draws the taller mark into the shorter box and clips the
+     * side of it. That is what "the BLE icon is cut off" was. */
+    const lv_image_dsc_t *img = state.connected ? &temper_mark_bt : &temper_mark_bt_pair;
+
+    lv_image_set_src(widget->mark, img);
+    lv_obj_set_size(widget->mark, img->header.w, img->header.h);
+    lv_obj_invalidate(widget->mark);
 }
 
 static void peripheral_link_update_cb(struct peripheral_link_state state) {

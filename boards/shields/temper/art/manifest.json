@@ -24,27 +24,27 @@
       "frames": [
         {
           "master": "chocolate-0.png",
-          "pixels_sha256": "692f11883106b612b1927badabb90da1a01a523c5334b29114a9380597e32da2"
+          "pixels_sha256": "739818b0e163b4feabd53f068bc174faf9a4b5875da75e7f61872de9401991c8"
         },
         {
           "master": "chocolate-1.png",
-          "pixels_sha256": "f16274e1ac299251736ef7432671db82bee47222d29e6415e479d95f640e19ea"
+          "pixels_sha256": "ba80f5ee17740bc78f15b49f17bf3e9e2dd83fe3c11ae2d7b0159a2a94bef38d"
         },
         {
           "master": "chocolate-2.png",
-          "pixels_sha256": "608cc06deae5b4aec9bc39830a5c8bb1f22237e85cffdfebfd2f8353f71c5afd"
+          "pixels_sha256": "8f3c1d7a74d3e8e66ee75c9dbd45e96d073512c18c57f58da590bc20a69d9c62"
         },
         {
           "master": "chocolate-3.png",
-          "pixels_sha256": "30158a13d63ba47396ec5d7ad7b985543cb417da35635a3ad2cfc5bdd96c40f0"
+          "pixels_sha256": "7687ca3dc0a0b039f347ef294c7f8bb6ab702c66466e8694f5943e72382a35a1"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        20,
-        5,
+        24,
+        3,
         85,
-        28
+        26
       ]
     },
     "dog": {
@@ -53,40 +53,40 @@
       "frames": [
         {
           "master": "dog-0.png",
-          "pixels_sha256": "72a91d129ff85dbd2a8a9fb980727a8a245533f1f4efb951cf29b1be56c15a34"
+          "pixels_sha256": "ec92afbbe1f6864376720fb392c01d58ae68dff1ab4a0f526945a17826282b97"
         },
         {
           "master": "dog-1.png",
-          "pixels_sha256": "7ed11614bb0e70ebda9f18271179c0329bda203dded16db326ec96031bbc250c"
+          "pixels_sha256": "67620ca36c3f32f707065f73b401c6e291d8003100597b61f4ac13291bc5292c"
         },
         {
           "master": "dog-2.png",
-          "pixels_sha256": "021cce074089eff4a28941a7a24a8b5c91168b63865d79412ad69a3edf653763"
+          "pixels_sha256": "f3ec7fff65c6ed35c7401acf3b671f9b0ec8aa9f5eaa98c603085aac5cad9cb1"
         },
         {
           "master": "dog-3.png",
-          "pixels_sha256": "9466f21e09235b8008feccb5538e03ac556f987de850b60fe41e1a22783f4a6b"
+          "pixels_sha256": "20c339dcf7acdcf77e0f2432b6bdfa1f80165106cd26efdc90b4bf260bc98902"
         },
         {
           "master": "dog-4.png",
-          "pixels_sha256": "666a7be366e5c1e54b488396ff9b813d48b06f92398ffcdb68af68833c45bbd2"
+          "pixels_sha256": "1979c4db783a5d27f2d021ed408c88134a2617375f3440a0ab09feaf621c1b9a"
         },
         {
           "master": "dog-5.png",
-          "pixels_sha256": "0c79de24593fd9c4300e229a79e77159859a65c27128bbe625bd47843e0504fc"
+          "pixels_sha256": "a00f4ff80f7ad710b099e8cb7b652fc8c54d05e06705edf2db69bb85bd9fd4aa"
         },
         {
           "master": "dog-6.png",
-          "pixels_sha256": "72a91d129ff85dbd2a8a9fb980727a8a245533f1f4efb951cf29b1be56c15a34"
+          "pixels_sha256": "ec92afbbe1f6864376720fb392c01d58ae68dff1ab4a0f526945a17826282b97"
         },
         {
           "master": "dog-7.png",
-          "pixels_sha256": "72a91d129ff85dbd2a8a9fb980727a8a245533f1f4efb951cf29b1be56c15a34"
+          "pixels_sha256": "ec92afbbe1f6864376720fb392c01d58ae68dff1ab4a0f526945a17826282b97"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        34,
+        31,
         1,
         85,
         30
@@ -98,52 +98,24 @@
       "frames": [
         {
           "master": "night_sky-0.png",
-          "pixels_sha256": "e9196d89d99c111cf6879ac77c043b10d6908bd5652194a7d84db2ebdc4ad0d1"
+          "pixels_sha256": "a827f6b2898b2ba634c1475532ad8eb2e2b597c0d88761d6d4a87d0a743ea140"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        4,
-        6,
-        66,
-        25
+        3,
+        5,
+        85,
+        26
       ]
     },
     "rose": {
-      "frame_count": 8,
-      "frame_delay_ms": 150,
+      "frame_count": 1,
+      "frame_delay_ms": 0,
       "frames": [
         {
           "master": "rose-0.png",
-          "pixels_sha256": "39a15bacb04f7d1c4f824bac3f8a49be0a45baa063f30be32d050136ab8207d3"
-        },
-        {
-          "master": "rose-1.png",
-          "pixels_sha256": "5156a5a3201f4cef2070a3688857168b716573bf025301c9dc3a1bdfc20afe82"
-        },
-        {
-          "master": "rose-2.png",
-          "pixels_sha256": "7750b7cac0adec513dd07854899fe4b6f44e4537f3c5b879696ae6be884cd02c"
-        },
-        {
-          "master": "rose-3.png",
-          "pixels_sha256": "5156a5a3201f4cef2070a3688857168b716573bf025301c9dc3a1bdfc20afe82"
-        },
-        {
-          "master": "rose-4.png",
-          "pixels_sha256": "39a15bacb04f7d1c4f824bac3f8a49be0a45baa063f30be32d050136ab8207d3"
-        },
-        {
-          "master": "rose-5.png",
-          "pixels_sha256": "98016386b65f3ac1ed858179460e56fdfb9fc154790e32d6355d4225f095f124"
-        },
-        {
-          "master": "rose-6.png",
-          "pixels_sha256": "9f69a4a320196dab6323ec34abe66241508e98001bb10496d4f4ec2f629a8739"
-        },
-        {
-          "master": "rose-7.png",
-          "pixels_sha256": "98016386b65f3ac1ed858179460e56fdfb9fc154790e32d6355d4225f095f124"
+          "pixels_sha256": "03598693db44c03b6a2ab0f0a23bf5438f94d1dc0e9558e4ddc92680bec49420"
         }
       ],
       "intrudes_reserved_corner": false,

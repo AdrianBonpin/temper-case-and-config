@@ -107,6 +107,21 @@
  * to 3 px of ink, so taking the cell from the measurement made a reading 11 px where the
  * artwork says 14. The cell is the constant and the ink is right-aligned inside it. */
 #define TEMPER_VALUE_CELL 4
+
+/*
+ * The value is composed into ONE image before it is drawn, so these are the block's
+ * dimensions rather than a digit's.
+ *
+ * Width 8 is a digit's PANEL height: rotated into the framebuffer a glyph is 8 px across.
+ * Height 16 is three digits at the measured pitch - advance 4 plus the 2 px gap, twice,
+ * plus the last digit's own 4 - because the widest reading is "100".
+ *
+ * Every digit carries the same metric (advance 4, ink 4, height 8, foot 7), measured from
+ * the sheet, which is what makes this a byte-per-row copy rather than a bit shift.
+ */
+#define TEMPER_VALUE_BLOCK_W 8
+#define TEMPER_VALUE_BLOCK_H 16
+#define TEMPER_VALUE_PITCH (TEMPER_VALUE_CELL + TEMPER_VALUE_GAP)
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
