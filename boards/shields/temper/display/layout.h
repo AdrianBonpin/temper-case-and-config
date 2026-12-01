@@ -255,3 +255,26 @@
 #define TEMPER_CORNER_Y 0
 #define TEMPER_CORNER_WIDTH 16
 #define TEMPER_CORNER_HEIGHT 32
+
+/*
+ * THE ARTWORK SAFE AREA, as it currently stands.
+ *
+ * ```
+ *   panel y 0    .. 23    free  (nothing is drawn here)
+ *   panel y 24   .. 39    occupied: the link mark, then the value and Charging Indicator
+ *   panel y 40   .. 127   THE SAFE AREA - 88 px of the panel's length, full 32 px width
+ * ```
+ *
+ * In framebuffer terms the safe area is x 0..87 at every y, because the panel's length is
+ * the framebuffer's width. That is what an Artwork may use and nothing else: an Artwork
+ * is stored in the framebuffer, so `TEMPER_ART_SAFE_FB_X_MAX` is the last column it may
+ * occupy.
+ *
+ * These numbers exist so an Artwork can be composed FOR the space rather than fitted into
+ * it afterwards. The rose currently in this tree was drawn 128 px wide and then shifted
+ * 37 px left and 6 px right to land inside, which works but leaves the master no longer
+ * "the picture as drawn". A new piece should be composed to these bounds directly.
+ */
+#define TEMPER_ART_SAFE_PANEL_Y_TOP 40
+#define TEMPER_ART_SAFE_PANEL_Y_BOTTOM 127
+#define TEMPER_ART_SAFE_FB_X_MAX 87
