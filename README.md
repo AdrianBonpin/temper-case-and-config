@@ -30,7 +30,7 @@ charge-status pin, so it cannot report charge current or completion, and nothing
 ### The Artwork
 
 Five pieces ship. Which one a build carries is a build argument (`-DTEMPER_ARTWORK=<name>`), and
-`rose` is the default.
+`chocolate` is the default.
 
 | rose | cat | chocolate | onigiri |
 | :-: | :-: | :-: | :-: |
