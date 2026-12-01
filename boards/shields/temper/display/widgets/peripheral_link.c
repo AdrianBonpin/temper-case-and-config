@@ -38,8 +38,15 @@ struct peripheral_link_state {
 
 static void set_link(struct temper_widget_peripheral_link *widget,
                      struct peripheral_link_state state) {
-    lv_image_set_src(widget->mark,
-                     state.connected ? &temper_mark_bt : &temper_mark_bt_split);
+    /* The size must follow the source. The two marks are different shapes - the pairing
+     * mark is four rows taller - and lv_image_set_src does not resize the object, so
+     * swapping the source alone draws the taller mark into the shorter box and clips the
+     * side of it. That is what "the BLE icon is cut off" was. */
+    const lv_image_dsc_t *img = state.connected ? &temper_mark_bt : &temper_mark_bt_pair;
+
+    lv_image_set_src(widget->mark, img);
+    lv_obj_set_size(widget->mark, img->header.w, img->header.h);
+    lv_obj_invalidate(widget->mark);
 }
 
 static void peripheral_link_update_cb(struct peripheral_link_state state) {
@@ -85,8 +92,14 @@ int temper_widget_peripheral_link_create(struct temper_widget_peripheral_link *w
      * before one exists is the one wrong answer that looks like a working
      * keyboard. */
     lv_image_set_src(widget->mark, &temper_mark_bt_split);
-    lv_obj_set_pos(widget->mark, TEMPER_CORNER_LINK_X, TEMPER_CORNER_LINK_Y);
-    lv_obj_set_size(widget->mark, TEMPER_CORNER_LINK_WIDTH, TEMPER_CORNER_LINK_HEIGHT);
+    /* The same placement the Central half's connection mark uses: TEMPER_CONN* are the
+     * status block's coordinates, and both halves share them so the two screens read as
+     * one design. The size comes from the sprite because a rotated mark's framebuffer
+     * width is its panel height — stating 9x11 here would be the panel's numbers in the
+     * framebuffer's axes. */
+    lv_obj_set_size(widget->mark, temper_mark_bt.header.w, temper_mark_bt.header.h);
+    lv_obj_set_pos(widget->mark, (int32_t)TEMPER_FB_X(TEMPER_CONN_BOTTOM_Y),
+                   (int32_t)TEMPER_FB_Y(TEMPER_CONN_X));
 
     sys_slist_append(&widgets, &widget->node);
 

@@ -107,6 +107,21 @@
  * to 3 px of ink, so taking the cell from the measurement made a reading 11 px where the
  * artwork says 14. The cell is the constant and the ink is right-aligned inside it. */
 #define TEMPER_VALUE_CELL 4
+
+/*
+ * The value is composed into ONE image before it is drawn, so these are the block's
+ * dimensions rather than a digit's.
+ *
+ * Width 8 is a digit's PANEL height: rotated into the framebuffer a glyph is 8 px across.
+ * Height 16 is three digits at the measured pitch - advance 4 plus the 2 px gap, twice,
+ * plus the last digit's own 4 - because the widest reading is "100".
+ *
+ * Every digit carries the same metric (advance 4, ink 4, height 8, foot 7), measured from
+ * the sheet, which is what makes this a byte-per-row copy rather than a bit shift.
+ */
+#define TEMPER_VALUE_BLOCK_W 8
+#define TEMPER_VALUE_BLOCK_H 16
+#define TEMPER_VALUE_PITCH (TEMPER_VALUE_CELL + TEMPER_VALUE_GAP)
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3
 
@@ -205,119 +220,65 @@
 #define TEMPER_USB_Y 1
 
 /*
- * The Peripheral half's reserved corner, in panel pixels: hud3.py's R4() (panel
- * 128x32), widened to hold this half's link mark.
+ * The region of the Artwork the Peripheral half draws over.
  *
- *     img = art.copy()
- *     d.rectangle([82, 20, 127, 31], fill=0)      # clear the reserved corner
- *     batt(d, 84, 21, 87, w=14, h=8, segs=3)
- *     d.text((101, 21), "87", font=F8, fill=255)
- *     bolt(d, 116, 21)
+ * This is no longer a "corner" with a battery drawn inside it: the Peripheral half shows
+ * the same status block as the Central — the link mark at the top, then the value and the
+ * Charging Indicator — so what the picture must leave alone is a band across the panel's
+ * length rather than a corner.
  *
- * That rectangle is 46 px wide and the three things in it end at x 120, leaving
- * 7 px spare — not enough for the 9x11 mark that reports whether this half is
- * linked to the Central (widgets/peripheral_link.c). So the corner starts 10 px
- * earlier, at x 72, and everything inside it moves 10 px left of hud3's numbers;
- * the mark takes the space that opened at the right. The panel is the same
- * panel and the mark would otherwise have been drawn over the picture.
+ * The numbers are DERIVED from the status geometry, not chosen: the block runs from the
+ * link mark's top edge (panel y 4) to the value's baseline plus its descender (panel y 41),
+ * and spans the panel's full width. In framebuffer terms the panel's length is the
+ * framebuffer's WIDTH, so that band is framebuffer x TEMPER_FB_X(41)..TEMPER_FB_X(4) —
+ * 86..123 — at every y.
  *
- * An Artwork's *master* may be drawn straight through this corner — the dog spans
- * x 34..96 by y 1..30 and does — because a picture is authored on a panel-shaped
- * canvas. Its *emitted data* may not: scripts/artwork/generate_artwork.py clears
- * exactly this rectangle out of every frame before packing, so the committed
- * image carries no art in the corner, and check_generated.py fails a build whose
- * data puts any back.
- *
- * The generator reads these numbers out of this file, so a corner that moves
- * takes the clearing with it — but the committed data is a separate file, so
- * moving them here is only half a change. The other half is what makes it
- * enforceable: check_generated.py reads the same defines and compares them with
- * the corner recorded in art/manifest.json, and fails the build when the two
- * rectangles disagree. A corner moved without a regenerate is therefore a build
- * failure, not a build that re-verifies the old rectangle and ships Artwork
- * inside the region the panel now reserves. Widening it from 46 to 56 px is
- * exactly that kind of move: the data was regenerated in the same commit.
- *
- * The Peripheral Status Screen then draws its own objects over the same rectangle
- * inside one opaque box, which serves two purposes: the battery, the number and
- * the link mark need a background, and the box — clipped to its own bounds by the
- * graphics library — guarantees nothing the corner draws escapes into the
- * picture.
- *
- * The corner is 56x12 because that is what is left of the last two 8 px text
- * rows plus a 9 px battery plus a 9 px link mark: it starts one pixel left of the
- * battery outline and one row above it, and its bottom and right edges are the
- * panel's.
+ * scripts/artwork/generate_artwork.py clears exactly this rectangle from every frame
+ * before packing, and check_generated.py compares the rectangle recorded in the manifest
+ * with the one here, so moving it is a regenerate, not a silent overlap.
  */
-#define TEMPER_CORNER_X 72
-#define TEMPER_CORNER_Y 20
-#define TEMPER_CORNER_WIDTH 56
-#define TEMPER_CORNER_HEIGHT 12
-
-/* Battery outline: hud3 `batt(d, 84, 21, ..., w=14, h=8)`, whose
- * `d.rectangle([x, y, x + w, y + h], outline=255)` is the inclusive box
- * [84, 21, 98, 29] — 15 px wide, 9 px tall, a 1 px stroke. Moved 10 px left to
- * [74, 21, 88, 29]. */
-#define TEMPER_CORNER_BATTERY_X 74
-#define TEMPER_CORNER_BATTERY_Y 21
-#define TEMPER_CORNER_BATTERY_WIDTH 15
-#define TEMPER_CORNER_BATTERY_HEIGHT 9
-
-/* Nub: `nub_h = max(2, h - 4) = 4`, so
- * `[x + w + 1, y + (h - nub_h) // 2, x + w + 2, y + (h + nub_h) // 2]` is
- * [89, 23, 90, 27] — 2 px wide, 5 px tall, centred on the outline. It ends at
- * x 90, one pixel before the percentage starts. */
-#define TEMPER_CORNER_BATTERY_NUB_X 89
-#define TEMPER_CORNER_BATTERY_NUB_Y 23
-#define TEMPER_CORNER_BATTERY_NUB_WIDTH 2
-#define TEMPER_CORNER_BATTERY_NUB_HEIGHT 5
-
-/* Segmented Fill: `segs = 3`, `inner_w = w - 1 = 13`,
- * `seg_w = (inner_w - (segs - 1)) // segs = 3`, segment i at
- * `[x + 1 + i * (seg_w + 1), y + 2, ... + seg_w - 1, y + h - 2]` — 3 px wide,
- * 5 px tall, at x = 75, 79, 83 and rows 23..27. Three segments rather than the
- * central icon's four because the icon is two thirds the width. */
-#define TEMPER_CORNER_SEGMENT_COUNT 3
-#define TEMPER_CORNER_SEGMENT_X 75
-#define TEMPER_CORNER_SEGMENT_Y 23
-#define TEMPER_CORNER_SEGMENT_WIDTH 3
-#define TEMPER_CORNER_SEGMENT_HEIGHT 5
-#define TEMPER_CORNER_SEGMENT_STEP 4
-
-/* Percentage: hud3 `d.text((101, 21), "87", font=F8)` — the number alone, with
- * no '%', because 101 + 5 + 5 + 5 + 7 + 1 + 5 is 129 and the panel is 128 wide.
- * The digits are unambiguous beside a battery icon, and hud3 settled the same
- * way. Montserrat 8 advances 5 px per digit where the mockup's font advanced
- * less, so the widest reading is "100" at 15 px rather than the mockup's 13;
- * that still ends at x 105, one pixel before the bolt.
+/*
+ * The band of the Artwork the Peripheral half's status block covers.
  *
- * A label's box is one Montserrat 8 line (10 px) starting at y 21, so its ink
- * lands on rows 24..28 — the mockup's 8 px font, given the same y, puts it
- * there too. The y is hud3's and did not move with the horizontal shift. */
-#define TEMPER_CORNER_PERCENT_X 91
-#define TEMPER_CORNER_PERCENT_Y 21
-#define TEMPER_CORNER_PERCENT_MAX_WIDTH 15
-
-/* Charging Indicator: hud3 `bolt(d, 116, 21)` — the same 5x8 bolt as the
- * central strip (display/icons.c), beside the number and outside the battery,
- * so the level stays readable while the keyboard is plugged in. Moved 10 px left
- * with the rest of the corner: it ends at x 110 of 127. */
-#define TEMPER_CORNER_CHARGING_INDICATOR_X 106
-#define TEMPER_CORNER_CHARGING_INDICATOR_Y 21
-#define TEMPER_CORNER_CHARGING_INDICATOR_WIDTH 5
-#define TEMPER_CORNER_CHARGING_INDICATOR_HEIGHT 8
-
-/* The link mark: whether this half is talking to the Central. Not in hud3 — it is
- * what the widened corner was widened for. 9x11, the size of the Bluetooth rune
- * it reuses (display/icons.c), at x 116..124 and rows 21..31, so it ends one
- * pixel inside the corner's right edge and one row above the panel's bottom.
+ * DERIVED from the block, not chosen: the link mark's top edge (panel y 24, which is
+ * TEMPER_CONN_BOTTOM_Y) down to the value's baseline (panel y 39) — so framebuffer
+ * x TEMPER_FB_X(39)..TEMPER_FB_X(24), i.e. 88..103, at every y.
  *
- * It is the last thing in the corner and the only thing in it that is not the
- * battery, which is deliberate: the corner answers "this half's own status", and
- * on a Peripheral half that is the level and the link. */
-#define TEMPER_CORNER_LINK_X 116
-#define TEMPER_CORNER_LINK_Y 21
-#define TEMPER_CORNER_LINK_WIDTH 9
-#define TEMPER_CORNER_LINK_HEIGHT 11
+ * It runs to the panel's edge rather than stopping at the block, deliberately. Clearing
+ * only the block (88..103) leaves whatever an Artwork puts at 104..127 alive, and a piece
+ * wider than the safe area then shows a strip stranded above the status block instead of
+ * being cropped by it. The owner's rule is that the safe area is the panel BELOW the
+ * value; above that is not the picture's.
+ *
+ * Safe area for the Artwork: panel y 40..127 — framebuffer x 0..87 — 88 px of the panel's
+ * length, full width. An Artwork is bottom-anchored at framebuffer x 0, so a piece too
+ * long loses its TOP (a higher framebuffer x) and nothing else.
+ */
+#define TEMPER_CORNER_X 88
+#define TEMPER_CORNER_Y 0
+/* 40, not 16: to the panel's edge, because the Artwork owns nothing above y 40. */
+#define TEMPER_CORNER_WIDTH 40
+#define TEMPER_CORNER_HEIGHT 32
 
-
+/*
+ * THE ARTWORK SAFE AREA, as it currently stands.
+ *
+ * ```
+ *   panel y 0    .. 23    free  (nothing is drawn here)
+ *   panel y 24   .. 39    occupied: the link mark, then the value and Charging Indicator
+ *   panel y 40   .. 127   THE SAFE AREA - 88 px of the panel's length, full 32 px width
+ * ```
+ *
+ * In framebuffer terms the safe area is x 0..87 at every y, because the panel's length is
+ * the framebuffer's width. That is what an Artwork may use and nothing else: an Artwork
+ * is stored in the framebuffer, so `TEMPER_ART_SAFE_FB_X_MAX` is the last column it may
+ * occupy.
+ *
+ * These numbers exist so an Artwork can be composed FOR the space rather than fitted into
+ * it afterwards. The rose currently in this tree was drawn 128 px wide and then shifted
+ * 37 px left and 6 px right to land inside, which works but leaves the master no longer
+ * "the picture as drawn". A new piece should be composed to these bounds directly.
+ */
+#define TEMPER_ART_SAFE_PANEL_Y_TOP 40
+#define TEMPER_ART_SAFE_PANEL_Y_BOTTOM 127
+#define TEMPER_ART_SAFE_FB_X_MAX 87
