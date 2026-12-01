@@ -96,7 +96,37 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
     return advance + TEMPER_VALUE_GAP;
 }
 
+#if TEMPER_VALUE_TEST
+/* Diagnostic: show the ten glyphs and the dash, and nothing driven by the reading. */
+static void draw_test_pattern(struct temper_widget_battery_level *widget, lv_obj_t *parent) {
+    for (uint8_t i = 0; i < 10; i++) {
+        const lv_image_dsc_t *img = temper_digit_value[i];
+        widget->test[i] = lv_image_create(parent);
+        lv_image_set_src(widget->test[i], img);
+        lv_obj_set_size(widget->test[i], img->header.w, img->header.h);
+        lv_obj_set_pos(widget->test[i],
+                       (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_TEST_TOP + i * TEMPER_TEST_STEP,
+                                                      img->header.w),
+                       (int32_t)TEMPER_FB_Y(TEMPER_TEST_X));
+    }
+
+    /* The dash, below the stack, at the column the digits are drawn in: if its right edge
+     * does not match theirs, the alignment is wrong and this shows it. */
+    widget->test_dash = lv_image_create(parent);
+    lv_image_set_src(widget->test_dash, &temper_mark_dash);
+    lv_obj_set_size(widget->test_dash, temper_mark_dash.header.w, temper_mark_dash.header.h);
+    lv_obj_set_pos(widget->test_dash,
+                   (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_TEST_DASH_Y,
+                                                  temper_mark_dash.header.w),
+                   (int32_t)TEMPER_FB_Y(TEMPER_TEST_X));
+}
+#endif
+
 static void set_percent(struct temper_widget_battery_level *widget, uint8_t percent) {
+#if TEMPER_VALUE_TEST
+    ARG_UNUSED(percent);
+    return;
+#endif
     /*
      * The number the firmware holds, with no invented sentinel.
      *
@@ -221,6 +251,10 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
         widget->digits[i] = lv_image_create(parent);
         lv_obj_add_flag(widget->digits[i], LV_OBJ_FLAG_HIDDEN);
     }
+
+#if TEMPER_VALUE_TEST
+    draw_test_pattern(widget, parent);
+#endif
 
     /* The Charging Indicator, pinned: its position is the owner's and does not
      * depend on how wide the value is. */

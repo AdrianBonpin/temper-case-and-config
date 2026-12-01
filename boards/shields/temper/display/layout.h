@@ -116,6 +116,15 @@
  * to the middle of the value's own space rather than hugging the profile. */
 /* The dash takes the place a single digit would: right-aligned on the value's own edge,
  * so a missing reading sits where the number is, not off to one side of it. */
+/* DIAGNOSTIC, TEMPORARY. One build to settle the value row: ten digits stacked down the
+ * panel, because ten across would need 50 px and the panel is 32 wide. Set to 0 to restore
+ * the live value. */
+#define TEMPER_VALUE_TEST 1
+#define TEMPER_TEST_X 18
+#define TEMPER_TEST_TOP 2
+#define TEMPER_TEST_STEP 9
+#define TEMPER_TEST_DASH_Y 100
+
 #define TEMPER_DASH_X (TEMPER_VALUE_RIGHT_X - 3)   /* travels with the value, one more pixel down */
 /* Caps Lock sits under the value, two rows below its baseline. */
 #define TEMPER_CAPS_X 14
