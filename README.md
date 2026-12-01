@@ -30,7 +30,8 @@ charge-status pin, so it cannot report charge current or completion, and nothing
 ### The Artwork
 
 Five pieces ship. Which one a build carries is a build argument (`-DTEMPER_ARTWORK=<name>`), and
-`chocolate` is the default.
+`chocolate` is the default. Every release also ships a second right-half image carrying **night_sky**,
+the animated piece, so trying it is a download and a flash rather than a rebuild.
 
 | rose | cat | chocolate | onigiri |
 | :-: | :-: | :-: | :-: |
@@ -97,21 +98,24 @@ wrong layer showing — and re-pairing does not fix it.
 ### Where the firmware comes from
 
 Take it from a [release](https://github.com/AdrianBonpin/temper-case-and-config/releases). Each
-publishes three images named for the version:
+publishes four images named for the version:
 
 | File | Goes on |
 | --- | --- |
 | `temper-left-vX.Y.Z.uf2` | The left half — the **Central** half, which owns USB and the host link |
-| `temper-right-vX.Y.Z.uf2` | The right half — the **Peripheral** half |
+| `temper-right-vX.Y.Z.uf2` | The right half — the **Peripheral** half, carrying the default `chocolate` Artwork |
+| `temper-right-night-sky-vX.Y.Z.uf2` | The right half again, carrying the animated `night_sky` Artwork instead |
 | `temper-reset-vX.Y.Z.uf2` | Either half, only to clear stored settings |
 
-`v1.5.0` is the current release. Unreleased builds are available as the `firmware` artifact of the
+Take **one** of the two right-half images, never both: they are the same firmware with a different
+picture, and the panel has one. `v1.5.2` is the current release. Unreleased builds are available as the `firmware` artifact of the
 newest successful *Build ZMK firmware* run; those keep the workflow's own names
 (`LEFT Temper Wireless nice_nano.uf2` and so on).
 
 ### The procedure
 
-1. Download the three images for the version you want. Keep them together — a left and right from
+1. Download the images for the version you want: the left half, **one** right-half image, and the
+   reset if you need it. Keep them together — a left and right from
    different versions are mismatched firmware.
 2. Put the **left** half into bootloader mode: double-click its reset button. It appears as a USB
    storage device.

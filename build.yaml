@@ -11,21 +11,28 @@ include:
   # source edit: the shield's CMakeLists.txt turns -DTEMPER_ARTWORK=<name> into
   # the compile definitions that pick one committed data file, and fails the build
   # on a name it does not know. The valid names are the pieces in
-  # boards/shields/temper/display/art/ — `dog`, `chocolate`, `rose` and
+  # boards/shields/temper/display/art/ — `chocolate`, `cat`, `onigiri`, `rose` and
   # `night_sky` — adding one needs no change here beyond naming it. Omitting the
   # argument builds the default piece, `chocolate`, so a build with no argument still
   # produces a working panel.
   #
-  # One entry, not four: which piece ships is data, and the mechanism is this one
-  # argument. CI builds the default; the other three are selected the same way
-  # (`-DTEMPER_ARTWORK=dog`, `chocolate`, `night_sky`) and were each built for
-  # ticket 08. A second entry would add a firmware that differs only in a picture
-  # to every run of the matrix, so the choice stays where it is made: here, or in
-  # the build that wants a different piece.
+  # TWO right-half entries, and the reason is the panel, not the build. `chocolate`
+  # stays the default every entry falls back to; `night_sky` — the one animated
+  # piece — ships beside it so switching the panel is a download and a flash rather
+  # than a rebuild. Both are built from the same commit, so a release carries two
+  # right-half images that differ only in the picture and nothing can drift between
+  # them. Any other piece is still selected the same way
+  # (`-DTEMPER_ARTWORK=cat`, `onigiri`, `rose`) and was built for ticket 08; a third
+  # entry per piece is not worth a firmware on every run of the matrix, which is why
+  # only the shipped default and the animated piece appear here.
   - board: nice_nano//zmk
     shield: temper_right
     artifact-name: "RIGHT Temper Wireless nice_nano"
     cmake-args: -DTEMPER_ARTWORK=chocolate
+  - board: nice_nano//zmk
+    shield: temper_right
+    artifact-name: "RIGHT Temper Wireless nice_nano night_sky"
+    cmake-args: -DTEMPER_ARTWORK=night_sky
   - board: nice_nano//zmk
     shield: settings_reset
     artifact-name: "RESET Temper Wireless nice_nano"
