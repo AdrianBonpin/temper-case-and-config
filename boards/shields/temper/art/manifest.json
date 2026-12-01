@@ -19,48 +19,20 @@
   },
   "pieces": {
     "cat": {
-      "frame_count": 8,
-      "frame_delay_ms": 170,
+      "frame_count": 1,
+      "frame_delay_ms": 0,
       "frames": [
         {
           "master": "cat-0.png",
-          "pixels_sha256": "5035abffaa1d5a03bce91a931477d1e757d642cfe7c6117704a85782b1459411"
-        },
-        {
-          "master": "cat-1.png",
-          "pixels_sha256": "5bc30fac0377f260ac1349734866955d0dc8bc58c7f48354bd5ee1d2d3bc214b"
-        },
-        {
-          "master": "cat-2.png",
-          "pixels_sha256": "3f6880c4ea7ee1f25eba9611628a6e51870c968b2a32cd1f288bc5fb2427e909"
-        },
-        {
-          "master": "cat-3.png",
-          "pixels_sha256": "5bc30fac0377f260ac1349734866955d0dc8bc58c7f48354bd5ee1d2d3bc214b"
-        },
-        {
-          "master": "cat-4.png",
-          "pixels_sha256": "5035abffaa1d5a03bce91a931477d1e757d642cfe7c6117704a85782b1459411"
-        },
-        {
-          "master": "cat-5.png",
-          "pixels_sha256": "99d5d732d5bc433fa4abc45df1d7410b29a460473b2f7875e929cff199a10948"
-        },
-        {
-          "master": "cat-6.png",
-          "pixels_sha256": "2cab61d29de08e3303c33307ecd66fb571ee2f8c780a0007c49da91966d4aa0b"
-        },
-        {
-          "master": "cat-7.png",
-          "pixels_sha256": "99d5d732d5bc433fa4abc45df1d7410b29a460473b2f7875e929cff199a10948"
+          "pixels_sha256": "0566bb3322d1f479f4671751b72bedd64c36ffcd80ff1c5e5d4dcffee5a83f89"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        0,
+        8,
         1,
-        71,
-        31
+        79,
+        30
       ]
     },
     "chocolate": {

@@ -4,18 +4,11 @@
 
 #include "../artwork.h"
 
-#define TEMPER_ART_CAT_FRAME_COUNT 8u
-#define TEMPER_ART_CAT_FRAME_DELAY_MS 170u
+#define TEMPER_ART_CAT_FRAME_COUNT 1u
+#define TEMPER_ART_CAT_FRAME_DELAY_MS 0u
 
 extern const lv_image_dsc_t temper_art_cat_frame0;
-extern const lv_image_dsc_t temper_art_cat_frame1;
-extern const lv_image_dsc_t temper_art_cat_frame2;
-extern const lv_image_dsc_t temper_art_cat_frame3;
-extern const lv_image_dsc_t temper_art_cat_frame4;
-extern const lv_image_dsc_t temper_art_cat_frame5;
-extern const lv_image_dsc_t temper_art_cat_frame6;
-extern const lv_image_dsc_t temper_art_cat_frame7;
 
-extern const lv_image_dsc_t * const temper_art_cat_frames[8];
+extern const lv_image_dsc_t * const temper_art_cat_frames[1];
 
 #endif /* TEMPER_ART_CAT_H */
