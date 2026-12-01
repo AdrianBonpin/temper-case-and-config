@@ -237,7 +237,21 @@
  * before packing, and check_generated.py compares the rectangle recorded in the manifest
  * with the one here, so moving it is a regenerate, not a silent overlap.
  */
-#define TEMPER_CORNER_X 86
+/*
+ * The band of the Artwork the Peripheral half's status block covers.
+ *
+ * DERIVED from the block, not chosen: the link mark's top edge (panel y 24, which is
+ * TEMPER_CONN_BOTTOM_Y) down to the value's baseline (panel y 39) — so framebuffer
+ * x TEMPER_FB_X(39)..TEMPER_FB_X(24), i.e. 88..103, at every y.
+ *
+ * It was 86..127 first, which cleared panel y 0..41: twenty-four pixels of panel length
+ * spent on nothing, because the block starts at y 24. Everything the block does not touch
+ * is the Artwork's, which is what "the safe area is from the value down" means in numbers.
+ *
+ * Safe area for the Artwork: panel y 40..127 — framebuffer x 0..87 — 88 px of the panel's
+ * length, full width.
+ */
+#define TEMPER_CORNER_X 88
 #define TEMPER_CORNER_Y 0
-#define TEMPER_CORNER_WIDTH 42
+#define TEMPER_CORNER_WIDTH 16
 #define TEMPER_CORNER_HEIGHT 32
