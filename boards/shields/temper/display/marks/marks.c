@@ -369,7 +369,6 @@ static const uint8_t temper_digit_regular_4_data[] = {
     0x00, 0x00, 0x00, 0xff,
     0xff, 0xff, 0xff, 0xff,
 
-    0xdf, /* ..#..... */
     0xc7, /* ..###... */
     0xdb, /* ..#..#.. */
     0x00, /* ######## */
@@ -381,10 +380,10 @@ const lv_image_dsc_t temper_digit_regular_4 = {
     .header.cf = LV_COLOR_FORMAT_I1,
     .header.flags = 0,
     .header.w = 8,
-    .header.h = 5,
+    .header.h = 4,
     .header.stride = 1,
     .header.reserved_2 = 0,
-    .data_size = 8 + 1 * 5,
+    .data_size = 8 + 1 * 4,
     .data = temper_digit_regular_4_data,
     .reserved = NULL,
 };
@@ -511,7 +510,7 @@ const lv_image_dsc_t temper_digit_regular_9 = {
 
 const lv_image_dsc_t *const temper_digit_regular[10] = { &temper_digit_regular_0, &temper_digit_regular_1, &temper_digit_regular_2, &temper_digit_regular_3, &temper_digit_regular_4, &temper_digit_regular_5, &temper_digit_regular_6, &temper_digit_regular_7, &temper_digit_regular_8, &temper_digit_regular_9 };
 
-const uint8_t temper_digit_regular_advance[10] = { 4, 3, 4, 4, 5, 4, 4, 4, 4, 4 };
+const uint8_t temper_digit_regular_advance[10] = { 4, 3, 4, 4, 4, 4, 4, 4, 4, 4 };
 
 const uint8_t temper_digit_regular_foot[10] = { 7, 7, 7, 7, 7, 7, 7, 7, 7, 7 };
 

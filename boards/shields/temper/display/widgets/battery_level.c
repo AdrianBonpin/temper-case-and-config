@@ -74,7 +74,7 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
      * flush with the cell's right edge, which is the same edge the dash ends on.
      */
     uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
-    int32_t cell_x = (int32_t)panel_x + (int32_t)(TEMPER_VALUE_CELL - ink);
+    int32_t cell_x = (int32_t)panel_x + (int32_t)(advance - ink);
 
     lv_obj_set_pos(widget->digits[slot],
                    (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
