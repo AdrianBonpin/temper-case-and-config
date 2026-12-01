@@ -64,9 +64,21 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
 
     /* The sprite's framebuffer x is the panel y of its far edge: put its ink foot
      * on the baseline and the rest follows. */
+    /*
+     * Right-aligned INSIDE the cell, not left-aligned into it.
+     *
+     * A digit's ink can be narrower than the 4 px cell - a "1" is 3 px - and placing every
+     * glyph at the cell's left edge leaves the bearing on the right, so the ones digit's
+     * ink stops short of where the missing-reading dash ends. The owner sees that as the
+     * value not being right-aligned. Shifting by (cell - ink) puts every digit's ink
+     * flush with the cell's right edge, which is the same edge the dash ends on.
+     */
+    uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
+    int32_t cell_x = (int32_t)panel_x + (int32_t)(TEMPER_VALUE_CELL - ink);
+
     lv_obj_set_pos(widget->digits[slot],
                    (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
-                   (int32_t)TEMPER_FB_Y((uint8_t)panel_x));
+                   (int32_t)TEMPER_FB_Y((uint8_t)cell_x));
     lv_obj_remove_flag(widget->digits[slot], LV_OBJ_FLAG_HIDDEN);
 
     return advance + TEMPER_VALUE_GAP;
