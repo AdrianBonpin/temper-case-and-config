@@ -115,14 +115,14 @@
       "frames": [
         {
           "master": "rose-0.png",
-          "pixels_sha256": "4b1b240540917b58bcce75abcdfb881854c2ab35111045fd642a0f400c881345"
+          "pixels_sha256": "02ec50eec26877364c35d5010717f648a357aec1bb68d8dae918c9874e69f807"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        6,
+        0,
         1,
-        87,
+        77,
         30
       ]
     }
