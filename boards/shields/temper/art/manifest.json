@@ -19,32 +19,20 @@
   },
   "pieces": {
     "chocolate": {
-      "frame_count": 4,
-      "frame_delay_ms": 180,
+      "frame_count": 1,
+      "frame_delay_ms": 0,
       "frames": [
         {
           "master": "chocolate-0.png",
-          "pixels_sha256": "022c75a7467da2f9ce093f2edee2fbda4b866de43f33cc65aafe06556abcba80"
-        },
-        {
-          "master": "chocolate-1.png",
-          "pixels_sha256": "408d60a357f3ec1989c91edd1c5b39a8ec56657bb71a18e1a8790ffebfb25087"
-        },
-        {
-          "master": "chocolate-2.png",
-          "pixels_sha256": "23dec6036bda4c96c8ecd5a5d77a2150540cafaf76592fac01dbf1dd2eb779dd"
-        },
-        {
-          "master": "chocolate-3.png",
-          "pixels_sha256": "b2e08ee06705dbf2cdf7a6c009b3f4247d1d8c3a2cf2722b9db1e2887b0dc56c"
+          "pixels_sha256": "44bdbaafdd3856d93eba8b719fc31bf656b5af59eb0cc848fbd9751f19509e88"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        4,
-        3,
-        87,
-        26
+        35,
+        8,
+        52,
+        23
       ]
     },
     "dog": {
