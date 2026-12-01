@@ -92,7 +92,7 @@
 /* The value stops short of the profile column. At 100% it is three digits wide and used
  * to reach x 21, which is where the profile digit sits: the two collided and read as a
  * single odd number. 18 leaves the profile its column at every reading. */
-#define TEMPER_VALUE_RIGHT_X 18
+#define TEMPER_VALUE_RIGHT_X 19
 #define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
 #define TEMPER_VALUE_GAP 0      /* the owner: closer than 1 px */
@@ -102,8 +102,8 @@
 /* The Charging Indicator: pinned, so it does not move when the value gets wider.
  * It sits at the sheet's own x for it, two pixels clear of the value's last
  * column. */
-#define TEMPER_CHARGE_X 24
-#define TEMPER_CHARGE_Y 31
+#define TEMPER_CHARGE_X 26
+#define TEMPER_CHARGE_Y 32
 /* The dash sits well clear of the profile column. Adjacent, "dash then profile digit" read
  * as a two-digit number - the owner saw it as "|01" - so the missing-reading mark moves
  * to the middle of the value's own space rather than hugging the profile. */
