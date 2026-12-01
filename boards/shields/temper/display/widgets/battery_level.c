@@ -73,8 +73,17 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
      * value not being right-aligned. Shifting by (cell - ink) puts every digit's ink
      * flush with the cell's right edge, which is the same edge the dash ends on.
      */
+    /*
+     * The shift may only move a glyph RIGHT, never left.
+     *
+     * `numbers.png` digits can carry five pixels of ink in a four pixel cell, so
+     * (advance - ink) goes negative and dragged every glyph a pixel left - which read as
+     * the block being left-aligned and the ones digit not reaching the dash's edge. Ink
+     * wider than the cell is the artwork's business; the cell is the layout's.
+     */
     uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
-    int32_t cell_x = (int32_t)panel_x + (int32_t)(advance - ink);
+    uint8_t shift = (ink < advance) ? (uint8_t)(advance - ink) : 0;
+    int32_t cell_x = (int32_t)panel_x + (int32_t)shift;
 
     lv_obj_set_pos(widget->digits[slot],
                    (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
@@ -128,17 +137,6 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
         text[len++] = (char)('0' + percent);
     }
     text[len] = '\0';
-
-    /* Right-aligned: the block's total width comes from the advances, and its last
-     * pixel column is the owner's TEMPER_VALUE_RIGHT_X. */
-    uint16_t width = 0;
-    for (uint8_t i = 0; i < len; i++) {
-        uint8_t d = (uint8_t)(text[i] - '0');
-        width += temper_digit_value_advance[d];
-        if (i + 1 < len) {
-            width += TEMPER_VALUE_GAP;
-        }
-    }
 
     /* Signed throughout: TEMPER_VALUE_GAP is negative, so the block is tighter than the
      * sheet and a uint8_t would wrap. */
