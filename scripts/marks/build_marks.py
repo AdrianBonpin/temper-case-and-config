@@ -250,6 +250,9 @@ for weight in ("bold", "regular"):
                    + ", ".join(str(DIGITS[weight][str(i)]["adv"]) for i in range(10)) + " };\n")
     c_parts.append(f"const uint8_t temper_digit_{weight}_foot[10] = {{ "
                    + ", ".join(str(DIGITS[weight][str(i)]["foot"]) for i in range(10)) + " };\n")
+    c_parts.append(f"const uint8_t temper_digit_{weight}_ink[10] = {{ "
+                   + ", ".join(str(DIGITS[weight][str(i)]["w"]) for i in range(10)) + " };\n")
+    h_parts.append(f"extern const uint8_t temper_digit_{weight}_ink[10];\n")
     c_parts.append(f"const uint8_t temper_digit_{weight}_height[10] = {{ "
                    + ", ".join(str(DIGITS[weight][str(i)]["h"]) for i in range(10)) + " };\n\n")
     if weight == "regular":
@@ -259,7 +262,8 @@ for weight in ("bold", "regular"):
             "#define temper_digit_value temper_digit_regular\n"
             "#define temper_digit_value_advance temper_digit_regular_advance\n"
             "#define temper_digit_value_foot temper_digit_regular_foot\n"
-            "#define temper_digit_value_height temper_digit_regular_height\n")
+            "#define temper_digit_value_height temper_digit_regular_height\n"
+            "#define temper_digit_value_ink temper_digit_regular_ink\n")
     h_parts.append(f"extern const lv_image_dsc_t *const temper_digit_{weight}[10];\n"
                    f"extern const uint8_t temper_digit_{weight}_advance[10];\n"
                    f"extern const uint8_t temper_digit_{weight}_foot[10];\n"

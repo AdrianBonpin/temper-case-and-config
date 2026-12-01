@@ -266,6 +266,8 @@ const uint8_t temper_digit_bold_advance[10] = { 5, 4, 5, 5, 5, 5, 5, 5, 5, 5 };
 
 const uint8_t temper_digit_bold_foot[10] = { 7, 7, 7, 7, 7, 7, 7, 7, 7, 7 };
 
+const uint8_t temper_digit_bold_ink[10] = { 5, 4, 5, 5, 5, 5, 5, 5, 5, 5 };
+
 const uint8_t temper_digit_bold_height[10] = { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 };
 
 
@@ -513,6 +515,8 @@ const lv_image_dsc_t *const temper_digit_regular[10] = { &temper_digit_regular_0
 const uint8_t temper_digit_regular_advance[10] = { 4, 3, 4, 4, 4, 4, 4, 4, 4, 4 };
 
 const uint8_t temper_digit_regular_foot[10] = { 7, 7, 7, 7, 7, 7, 7, 7, 7, 7 };
+
+const uint8_t temper_digit_regular_ink[10] = { 4, 3, 4, 4, 4, 4, 4, 4, 4, 4 };
 
 const uint8_t temper_digit_regular_height[10] = { 8, 8, 8, 8, 8, 8, 8, 8, 8, 8 };
 

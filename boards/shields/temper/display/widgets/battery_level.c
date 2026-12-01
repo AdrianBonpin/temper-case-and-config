@@ -55,7 +55,12 @@ static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t slot,
                            uint8_t digit, int16_t panel_x) {
     const lv_image_dsc_t *img = temper_digit_value[digit];
-    uint8_t advance = TEMPER_VALUE_CELL;
+    /* The advance IS the ink. A fixed 4 px cell is wider than most glyphs' ink, and the
+     * leftover is drawn as extra space: the owner measured 3 px between digits where they
+     * asked for 1. Stepping by the ink and adding TEMPER_VALUE_GAP gives a gap that is
+     * always exactly the gap. */
+    uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
+    uint8_t advance = temper_digit_value_ink[digit];
     uint8_t height = temper_digit_value_height[digit];
     uint8_t foot = temper_digit_value_foot[digit];
 
@@ -81,9 +86,7 @@ static int16_t place_digit(struct temper_widget_battery_level *widget, uint8_t s
      * the block being left-aligned and the ones digit not reaching the dash's edge. Ink
      * wider than the cell is the artwork's business; the cell is the layout's.
      */
-    uint8_t ink = img->header.h;      /* rotated: the sprite's height is its panel width */
-    uint8_t shift = (ink < advance) ? (uint8_t)(advance - ink) : 0;
-    int32_t cell_x = (int32_t)panel_x + (int32_t)shift;
+    int32_t cell_x = (int32_t)panel_x;
 
     lv_obj_set_pos(widget->digits[slot],
                    (int32_t)TEMPER_FB_X(TEMPER_VALUE_BASELINE_Y) + foot - height + 1,
@@ -142,7 +145,7 @@ static void set_percent(struct temper_widget_battery_level *widget, uint8_t perc
      * sheet and a uint8_t would wrap. */
     int16_t width_i = 0;
     for (uint8_t i = 0; i < len; i++) {
-        width_i += TEMPER_VALUE_CELL;
+        width_i += temper_digit_value_ink[text[i] - '0'];
         if (i + 1 < len) {
             width_i += TEMPER_VALUE_GAP;
         }
