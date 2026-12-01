@@ -301,9 +301,9 @@ cd /ws/zmk
 west build -s app -d build/left -b nice_nano//zmk -p always -S studio-rpc-usb-uart -- \
   -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_left
 
-# Peripheral half — the Artwork is a build argument; `rose` is the default piece
+# Peripheral half — the Artwork is a build argument; `chocolate` is the default piece
 west build -s app -d build/right -b nice_nano//zmk -p always -- \
-  -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_right -DTEMPER_ARTWORK=rose
+  -DZMK_CONFIG=/repo/config -DZMK_EXTRA_MODULES=/repo -DSHIELD=temper_right -DTEMPER_ARTWORK=chocolate
 
 # Settings reset — no snippet, no display, no keyboard behaviour
 west build -s app -d build/reset -b nice_nano//zmk -p always -- \
