@@ -256,10 +256,10 @@ for weight in ("bold", "regular"):
         h_parts.append(
             "/* The value and the profile number are drawn in the same face, by the\n"
             " * owner's call. The alias names the intent at the call site. */\n"
-            "#define temper_digit_value temper_digit_regular\n"
-            "#define temper_digit_value_advance temper_digit_regular_advance\n"
-            "#define temper_digit_value_foot temper_digit_regular_foot\n"
-            "#define temper_digit_value_height temper_digit_regular_height\n")
+            "#define temper_digit_value temper_digit_bold\n"
+            "#define temper_digit_value_advance temper_digit_bold_advance\n"
+            "#define temper_digit_value_foot temper_digit_bold_foot\n"
+            "#define temper_digit_value_height temper_digit_bold_height\n")
     h_parts.append(f"extern const lv_image_dsc_t *const temper_digit_{weight}[10];\n"
                    f"extern const uint8_t temper_digit_{weight}_advance[10];\n"
                    f"extern const uint8_t temper_digit_{weight}_foot[10];\n"
