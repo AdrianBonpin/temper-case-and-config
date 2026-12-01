@@ -1,9 +1,8 @@
 /*
  * SPDX-License-Identifier: MIT
  *
- * The Peripheral half's Status Screen: the Artwork, with this half's own
- * battery, percentage and Charging Indicator in a reserved bottom-right corner,
- * and the mark for this half's link to the Central at the corner's right end.
+ * The Peripheral half's Status Screen: the Artwork, this half's own link mark, and
+ * the value and Charging Indicator laid out exactly as the Central half lays them out.
  *
  * This file is compiled only into the Peripheral half's firmware
  * (boards/shields/temper/CMakeLists.txt selects it when ZMK_SPLIT_ROLE_CENTRAL
@@ -17,7 +16,7 @@
  * called on the display work queue, not at SYS_INIT.
  *
  * Composition, in drawing order: the screen's background, then one image object
- * carrying the chosen Artwork, then the reserved corner over it. The picture is
+ * carrying the chosen Artwork, then the status block over it. The picture is
  * not clipped to the area the corner leaves, and it does not have to be: the
  * Artwork data this build compiles has the corner cleared out of it already
  * (scripts/artwork/generate_artwork.py zeroes the region layout.h declares, in
@@ -80,8 +79,8 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include "artwork.h"
 #include "layout.h"
+#include "widgets/battery_level.h"
 #include "widgets/peripheral_link.h"
-#include "widgets/reserved_corner.h"
 
 /* The reserved corner has to fit on the panel, or it would be clipped by the
  * screen's own bounds and the level would be cut off. */
@@ -90,58 +89,7 @@ BUILD_ASSERT(TEMPER_CORNER_X + TEMPER_CORNER_WIDTH <= TEMPER_PANEL_WIDTH,
 BUILD_ASSERT(TEMPER_CORNER_Y + TEMPER_CORNER_HEIGHT <= TEMPER_PANEL_HEIGHT,
              "the reserved corner runs off the bottom of the panel");
 
-/* Everything in the corner is a child of the corner's box and clipped to it, so
- * an element that ran outside would simply vanish. */
-BUILD_ASSERT(TEMPER_CORNER_BATTERY_X >= TEMPER_CORNER_X &&
-                 TEMPER_CORNER_BATTERY_Y >= TEMPER_CORNER_Y,
-             "the battery icon starts outside the reserved corner");
-BUILD_ASSERT(TEMPER_CORNER_BATTERY_X + TEMPER_CORNER_BATTERY_WIDTH <=
-                 TEMPER_CORNER_X + TEMPER_CORNER_WIDTH,
-             "the battery icon runs past the right of the reserved corner");
-BUILD_ASSERT(TEMPER_CORNER_BATTERY_Y + TEMPER_CORNER_BATTERY_HEIGHT <=
-                 TEMPER_CORNER_Y + TEMPER_CORNER_HEIGHT,
-             "the battery icon runs past the bottom of the reserved corner");
-BUILD_ASSERT(TEMPER_CORNER_BATTERY_X + TEMPER_CORNER_BATTERY_WIDTH <=
-                 TEMPER_CORNER_BATTERY_NUB_X,
-             "the battery nub starts inside the battery icon");
-BUILD_ASSERT(TEMPER_CORNER_BATTERY_NUB_X + TEMPER_CORNER_BATTERY_NUB_WIDTH <=
-                 TEMPER_CORNER_PERCENT_X,
-             "the battery nub runs into the percentage");
-BUILD_ASSERT(TEMPER_CORNER_SEGMENT_X + (TEMPER_CORNER_SEGMENT_COUNT - 1) *
-                     TEMPER_CORNER_SEGMENT_STEP + TEMPER_CORNER_SEGMENT_WIDTH <=
-                 TEMPER_CORNER_BATTERY_X + TEMPER_CORNER_BATTERY_WIDTH,
-             "the Segmented Fill runs past the battery icon");
-
-/* The widest reading leaves room for the Charging Indicator, and the Charging
- * Indicator stays inside the corner. */
-BUILD_ASSERT(TEMPER_CORNER_PERCENT_X + TEMPER_CORNER_PERCENT_MAX_WIDTH <=
-                 TEMPER_CORNER_CHARGING_INDICATOR_X,
-             "the Charging Indicator starts on top of the percentage");
-BUILD_ASSERT(TEMPER_CORNER_CHARGING_INDICATOR_X + TEMPER_CORNER_CHARGING_INDICATOR_WIDTH <=
-                 TEMPER_CORNER_X + TEMPER_CORNER_WIDTH,
-             "the Charging Indicator runs past the right of the reserved corner");
-BUILD_ASSERT(TEMPER_CORNER_CHARGING_INDICATOR_Y + TEMPER_CORNER_CHARGING_INDICATOR_HEIGHT <=
-                 TEMPER_CORNER_Y + TEMPER_CORNER_HEIGHT,
-             "the Charging Indicator runs past the bottom of the reserved corner");
-
-/* The link mark sits inside the corner's rectangle, so it is checked against it. */
-BUILD_ASSERT(TEMPER_CORNER_LINK_X >= TEMPER_CORNER_X &&
-                 TEMPER_CORNER_LINK_Y >= TEMPER_CORNER_Y,
-             "the link mark starts outside the reserved corner");
-BUILD_ASSERT(TEMPER_CORNER_LINK_X + TEMPER_CORNER_LINK_WIDTH <=
-                 TEMPER_CORNER_X + TEMPER_CORNER_WIDTH,
-             "the link mark runs past the right of the reserved corner");
-BUILD_ASSERT(TEMPER_CORNER_LINK_Y + TEMPER_CORNER_LINK_HEIGHT <=
-                 TEMPER_CORNER_Y + TEMPER_CORNER_HEIGHT,
-             "the link mark runs past the bottom of the reserved corner");
-/* It is drawn where the corner's box has painted, not over the battery or the
- * number: the box is opaque, so a mark that overlapped them would be drawn on top
- * of them. */
-BUILD_ASSERT(TEMPER_CORNER_CHARGING_INDICATOR_X + TEMPER_CORNER_CHARGING_INDICATOR_WIDTH <=
-                 TEMPER_CORNER_LINK_X,
-             "the link mark starts on top of the Charging Indicator");
-
-static struct temper_widget_reserved_corner reserved_corner_widget;
+static struct temper_widget_battery_level battery_level_widget;
 static struct temper_widget_peripheral_link peripheral_link_widget;
 
 /*
@@ -291,7 +239,13 @@ lv_obj_t *zmk_display_status_screen(void) {
      * longer uses: the box is the background the battery, number and bolt are drawn
      * on, and they are its children.
      */
-    temper_widget_reserved_corner_create(&reserved_corner_widget, screen);
+    /*
+     * The value and the Charging Indicator: the same Widget the Central half uses, so the
+     * two halves lay the number out identically instead of keeping two copies of the same
+     * arithmetic. It brings Caps Lock with it, which this half never shows — one hidden
+     * object, cheaper than a build flag and a second layout.
+     */
+    temper_widget_battery_level_create(&battery_level_widget, screen);
 
     /*
      * The link mark, last so it is drawn over the corner's box rather than under

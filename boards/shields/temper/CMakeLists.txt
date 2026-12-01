@@ -158,7 +158,9 @@ if(CONFIG_ZMK_DISPLAY AND CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM)
     # The marks this half draws come from the generated set, which is shared by both
     # halves; icons.c is no longer compiled into either.
     zephyr_library_sources(display/marks/marks.c)
-    zephyr_library_sources(display/widgets/reserved_corner.c)
+    # The value and Charging Indicator, shared with the Central half so the two
+    # halves cannot lay the number out differently.
+    zephyr_library_sources(display/widgets/battery_level.c)
     # This half's link to the Central: the only connection fact a Peripheral can
     # establish about itself.
     zephyr_library_sources(display/widgets/peripheral_link.c)

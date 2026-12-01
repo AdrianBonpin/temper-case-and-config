@@ -36,6 +36,6 @@ struct temper_widget_peripheral_link {
 };
 
 /* Creates the mark and paints the link state as it is now. `parent` is the
- * screen; the mark places itself at TEMPER_CORNER_LINK_X/Y. */
+ * screen; the mark places itself at TEMPER_CONN_X / TEMPER_CONN_BOTTOM_Y. */
 int temper_widget_peripheral_link_create(struct temper_widget_peripheral_link *widget,
                                          lv_obj_t *parent);

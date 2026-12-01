@@ -313,6 +313,18 @@ ZMK_SUBSCRIPTION(widget_battery_level, zmk_battery_state_changed);
 ZMK_SUBSCRIPTION(widget_battery_level, zmk_usb_conn_state_changed);
 #endif
 
+/* Caps Lock is a HID indicator, and a HID indicator only exists where the host link
+ * does — the Central half. This file is compiled into both halves (the Peripheral draws
+ * the same value and Charging Indicator), so the listener is built only where the event
+ * it subscribes to exists. Without this the Peripheral image fails to link on
+ * zmk_hid_indicators_get_current_profile. */
+#if !IS_ENABLED(CONFIG_ZMK_SPLIT) || IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
+#define TEMPER_HAS_CAPS 1
+#else
+#define TEMPER_HAS_CAPS 0
+#endif
+
+#if TEMPER_HAS_CAPS
 /* Caps Lock. Its own listener because it is its own event: HID indicators change when the
  * host changes them, not when the battery does. */
 struct caps_state {
@@ -337,6 +349,7 @@ static struct caps_state caps_get_state(const zmk_event_t *eh) {
 
 ZMK_DISPLAY_WIDGET_LISTENER(widget_caps, struct caps_state, caps_update_cb, caps_get_state)
 ZMK_SUBSCRIPTION(widget_caps, zmk_hid_indicators_changed);
+#endif /* TEMPER_HAS_CAPS */
 
 int temper_widget_battery_level_create(struct temper_widget_battery_level *widget,
                                        lv_obj_t *parent) {
@@ -367,6 +380,7 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
     }
 #endif
 
+#if TEMPER_HAS_CAPS
     /* Caps Lock, under the value. */
     widget->caps = lv_image_create(parent);
     lv_image_set_src(widget->caps, &temper_mark_caps);
@@ -375,6 +389,7 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
                    (int32_t)TEMPER_FB_X_FOR_SPRITE(TEMPER_CAPS_Y, temper_mark_caps.header.h),
                    (int32_t)TEMPER_FB_Y(TEMPER_CAPS_X));
     lv_obj_add_flag(widget->caps, LV_OBJ_FLAG_HIDDEN);
+#endif /* TEMPER_HAS_CAPS */
 
     sys_slist_append(&widgets, &widget->node);
 
@@ -382,7 +397,9 @@ int temper_widget_battery_level_create(struct temper_widget_battery_level *widge
      * ZMK_DISPLAY_WIDGET_LISTENER: it re-runs the listener, it does not create
      * anything. */
     widget_battery_level_init();
+#if TEMPER_HAS_CAPS
     widget_caps_init();
+#endif
 
     return 0;
 }

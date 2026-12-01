@@ -24,26 +24,26 @@
       "frames": [
         {
           "master": "chocolate-0.png",
-          "pixels_sha256": "433df9c103b91e396793abd7406852f22f40ac1c2df4efa2f30f3c1866b78e66"
+          "pixels_sha256": "692f11883106b612b1927badabb90da1a01a523c5334b29114a9380597e32da2"
         },
         {
           "master": "chocolate-1.png",
-          "pixels_sha256": "16d6c1adc826376784caf2a2dbafdbb4e27a8ad28a3c8a4881e5983bd95bed4e"
+          "pixels_sha256": "f16274e1ac299251736ef7432671db82bee47222d29e6415e479d95f640e19ea"
         },
         {
           "master": "chocolate-2.png",
-          "pixels_sha256": "8548fed84a1bb5bb3f8ae7d9c583f31b98efd695cd671e75897e69670378ba74"
+          "pixels_sha256": "608cc06deae5b4aec9bc39830a5c8bb1f22237e85cffdfebfd2f8353f71c5afd"
         },
         {
           "master": "chocolate-3.png",
-          "pixels_sha256": "568aad1c209e21ebb44864ef158b9e8e94e82f5c9f6851478001cb428427b17a"
+          "pixels_sha256": "30158a13d63ba47396ec5d7ad7b985543cb417da35635a3ad2cfc5bdd96c40f0"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
         20,
         5,
-        103,
+        85,
         28
       ]
     },
@@ -53,42 +53,42 @@
       "frames": [
         {
           "master": "dog-0.png",
-          "pixels_sha256": "a9ca5ddb8443cfae46902b888108610d4fa891b1201756b22de7954e795bcaec"
+          "pixels_sha256": "72a91d129ff85dbd2a8a9fb980727a8a245533f1f4efb951cf29b1be56c15a34"
         },
         {
           "master": "dog-1.png",
-          "pixels_sha256": "2f7ef743846fa675e641e58d8e91e7ed927cd4de78561b9682c1707f2bf1460c"
+          "pixels_sha256": "7ed11614bb0e70ebda9f18271179c0329bda203dded16db326ec96031bbc250c"
         },
         {
           "master": "dog-2.png",
-          "pixels_sha256": "552d608de7ce1e11cd11d5960ae59301276b56ad9bd08da6958a8548058f8570"
+          "pixels_sha256": "021cce074089eff4a28941a7a24a8b5c91168b63865d79412ad69a3edf653763"
         },
         {
           "master": "dog-3.png",
-          "pixels_sha256": "f197ec3de683430ef74ca94ebe7bb2ffb4b758ac4590cad3e0f0ba11b166afa8"
+          "pixels_sha256": "9466f21e09235b8008feccb5538e03ac556f987de850b60fe41e1a22783f4a6b"
         },
         {
           "master": "dog-4.png",
-          "pixels_sha256": "ce06d93ef581bda6a1c167ef8e59d82477819b019d652790c0c3a94c437edab8"
+          "pixels_sha256": "666a7be366e5c1e54b488396ff9b813d48b06f92398ffcdb68af68833c45bbd2"
         },
         {
           "master": "dog-5.png",
-          "pixels_sha256": "0ba4207001f82741cf4cb20408a5c1bd14f58dd678928662135850d2eef58472"
+          "pixels_sha256": "0c79de24593fd9c4300e229a79e77159859a65c27128bbe625bd47843e0504fc"
         },
         {
           "master": "dog-6.png",
-          "pixels_sha256": "a9ca5ddb8443cfae46902b888108610d4fa891b1201756b22de7954e795bcaec"
+          "pixels_sha256": "72a91d129ff85dbd2a8a9fb980727a8a245533f1f4efb951cf29b1be56c15a34"
         },
         {
           "master": "dog-7.png",
-          "pixels_sha256": "a9ca5ddb8443cfae46902b888108610d4fa891b1201756b22de7954e795bcaec"
+          "pixels_sha256": "72a91d129ff85dbd2a8a9fb980727a8a245533f1f4efb951cf29b1be56c15a34"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
         34,
         1,
-        96,
+        85,
         30
       ]
     },
@@ -98,14 +98,14 @@
       "frames": [
         {
           "master": "night_sky-0.png",
-          "pixels_sha256": "0825589ece6187d8f7c4b02af182307094882adcdf1d8647c4de053ad44ea893"
+          "pixels_sha256": "e9196d89d99c111cf6879ac77c043b10d6908bd5652194a7d84db2ebdc4ad0d1"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
         4,
-        5,
-        124,
+        6,
+        66,
         25
       ]
     },
@@ -115,50 +115,50 @@
       "frames": [
         {
           "master": "rose-0.png",
-          "pixels_sha256": "d8553569ddaaa3e4aee5ad1f732ed8b24fb031771633f73ee4abf477a996c717"
+          "pixels_sha256": "39a15bacb04f7d1c4f824bac3f8a49be0a45baa063f30be32d050136ab8207d3"
         },
         {
           "master": "rose-1.png",
-          "pixels_sha256": "a3183cacb851f54aa84693dbe4a33f332971fd4ada6d9677084f69ab4b6eab8b"
+          "pixels_sha256": "5156a5a3201f4cef2070a3688857168b716573bf025301c9dc3a1bdfc20afe82"
         },
         {
           "master": "rose-2.png",
-          "pixels_sha256": "bb00da3bcd993c656e33746b868bdfa6ac2857167ee02f011477cfee516eb7a9"
+          "pixels_sha256": "7750b7cac0adec513dd07854899fe4b6f44e4537f3c5b879696ae6be884cd02c"
         },
         {
           "master": "rose-3.png",
-          "pixels_sha256": "a3183cacb851f54aa84693dbe4a33f332971fd4ada6d9677084f69ab4b6eab8b"
+          "pixels_sha256": "5156a5a3201f4cef2070a3688857168b716573bf025301c9dc3a1bdfc20afe82"
         },
         {
           "master": "rose-4.png",
-          "pixels_sha256": "d8553569ddaaa3e4aee5ad1f732ed8b24fb031771633f73ee4abf477a996c717"
+          "pixels_sha256": "39a15bacb04f7d1c4f824bac3f8a49be0a45baa063f30be32d050136ab8207d3"
         },
         {
           "master": "rose-5.png",
-          "pixels_sha256": "2fd16fc8deb8e58ea6c1e76e4351a511114a5a55f818a88a4eded9a80ef180b1"
+          "pixels_sha256": "98016386b65f3ac1ed858179460e56fdfb9fc154790e32d6355d4225f095f124"
         },
         {
           "master": "rose-6.png",
-          "pixels_sha256": "a4929431b04c65fc4d7c86f8b46e1b3e3eef16570643c5f290e2c57c07e84fff"
+          "pixels_sha256": "9f69a4a320196dab6323ec34abe66241508e98001bb10496d4f4ec2f629a8739"
         },
         {
           "master": "rose-7.png",
-          "pixels_sha256": "2fd16fc8deb8e58ea6c1e76e4351a511114a5a55f818a88a4eded9a80ef180b1"
+          "pixels_sha256": "98016386b65f3ac1ed858179460e56fdfb9fc154790e32d6355d4225f095f124"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
         23,
         1,
-        104,
+        85,
         30
       ]
     }
   },
   "reserved_corner": {
-    "height": 12,
-    "width": 56,
-    "x": 72,
-    "y": 20
+    "height": 32,
+    "width": 42,
+    "x": 86,
+    "y": 0
   }
 }
