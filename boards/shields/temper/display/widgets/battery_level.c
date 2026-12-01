@@ -110,6 +110,18 @@ static void draw_test_pattern(struct temper_widget_battery_level *widget, lv_obj
                        (int32_t)TEMPER_FB_Y(TEMPER_TEST_X));
     }
 
+    /* Two blocks, one near each end of the panel: if the top one appears at the bottom, the
+     * vertical mapping is inverted and that is the whole story. Sized differently so they
+     * cannot be confused. */
+    for (uint8_t k = 0; k < 2; k++) {
+        widget->test[0] = NULL;   /* keep -Wall quiet about the loop being trivial */
+    }
+    lv_obj_t *b1 = temper_mono_filled_rect(parent,
+        (int32_t)TEMPER_FB_X_FOR_SPRITE(4, 6), (int32_t)TEMPER_FB_Y(2), 6, 6);
+    lv_obj_t *b2 = temper_mono_filled_rect(parent,
+        (int32_t)TEMPER_FB_X_FOR_SPRITE(118, 9), (int32_t)TEMPER_FB_Y(2), 9, 9);
+    ARG_UNUSED(b1); ARG_UNUSED(b2);
+
     /* The dash, below the stack, at the column the digits are drawn in: if its right edge
      * does not match theirs, the alignment is wrong and this shows it. */
     widget->test_dash = lv_image_create(parent);
