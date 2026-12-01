@@ -92,7 +92,7 @@
 /* The value stops short of the profile column. At 100% it is three digits wide and used
  * to reach x 21, which is where the profile digit sits: the two collided and read as a
  * single odd number. 18 leaves the profile its column at every reading. */
-#define TEMPER_VALUE_RIGHT_X 19
+#define TEMPER_VALUE_RIGHT_X 23
 #define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
 #define TEMPER_VALUE_GAP 0      /* the owner: closer than 1 px */
@@ -107,7 +107,9 @@
 /* The dash sits well clear of the profile column. Adjacent, "dash then profile digit" read
  * as a two-digit number - the owner saw it as "|01" - so the missing-reading mark moves
  * to the middle of the value's own space rather than hugging the profile. */
-#define TEMPER_DASH_X 9   /* travels with the value, one more pixel down */
+/* The dash takes the place a single digit would: right-aligned on the value's own edge,
+ * so a missing reading sits where the number is, not off to one side of it. */
+#define TEMPER_DASH_X (TEMPER_VALUE_RIGHT_X - 3)   /* travels with the value, one more pixel down */
 /* Caps Lock sits under the value, two rows below its baseline. */
 #define TEMPER_CAPS_X 14
 #define TEMPER_CAPS_Y 41
