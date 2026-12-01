@@ -29,6 +29,10 @@ struct temper_widget_battery_level {
 
     /* Caps Lock, below the value. */
     lv_obj_t *caps;
+
+    /* Diagnostic only: the ten digits, stacked. */
+    lv_obj_t *test[10];
+    lv_obj_t *test_dash;
 };
 
 /*
