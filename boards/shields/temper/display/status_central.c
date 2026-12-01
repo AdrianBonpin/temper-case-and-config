@@ -100,11 +100,13 @@ lv_obj_t *zmk_display_status_screen(void) {
     temper_widget_battery_level_create(&battery_level_widget, screen);
     temper_widget_connection_create(&connection_widget, screen);
 
+#if !TEMPER_VALUE_TEST
     /* The layer name, bottom-centred and large — the one line below the strip,
      * unchanged from the screen that first lit this panel. It anchors itself in
      * temper_widget_layer_name_create(); aligning it again here would be a second
      * copy of a decision that belongs with the object. */
     temper_widget_layer_name_create(&layer_name_widget, screen);
+#endif
 
     return screen;
 }
