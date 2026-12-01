@@ -244,16 +244,20 @@
  * TEMPER_CONN_BOTTOM_Y) down to the value's baseline (panel y 39) — so framebuffer
  * x TEMPER_FB_X(39)..TEMPER_FB_X(24), i.e. 88..103, at every y.
  *
- * It was 86..127 first, which cleared panel y 0..41: twenty-four pixels of panel length
- * spent on nothing, because the block starts at y 24. Everything the block does not touch
- * is the Artwork's, which is what "the safe area is from the value down" means in numbers.
+ * It runs to the panel's edge rather than stopping at the block, deliberately. Clearing
+ * only the block (88..103) leaves whatever an Artwork puts at 104..127 alive, and a piece
+ * wider than the safe area then shows a strip stranded above the status block instead of
+ * being cropped by it. The owner's rule is that the safe area is the panel BELOW the
+ * value; above that is not the picture's.
  *
  * Safe area for the Artwork: panel y 40..127 — framebuffer x 0..87 — 88 px of the panel's
- * length, full width.
+ * length, full width. An Artwork is bottom-anchored at framebuffer x 0, so a piece too
+ * long loses its TOP (a higher framebuffer x) and nothing else.
  */
 #define TEMPER_CORNER_X 88
 #define TEMPER_CORNER_Y 0
-#define TEMPER_CORNER_WIDTH 16
+/* 40, not 16: to the panel's edge, because the Artwork owns nothing above y 40. */
+#define TEMPER_CORNER_WIDTH 40
 #define TEMPER_CORNER_HEIGHT 32
 
 /*

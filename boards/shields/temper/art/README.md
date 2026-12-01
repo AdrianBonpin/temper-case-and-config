@@ -36,7 +36,7 @@ changes — the build matrix names the piece (`-DTEMPER_ARTWORK=<name>`) and
 | `dog` | 8 | 125 ms | Hand-drawn on the destination pixel grid (`.research/art/render.py` in the feature workspace). Breathing plus a blink run. |
 | `chocolate` | 4 | 180 ms | The owner's own chocolate-bar drawing, carried over from the previous keyboard and re-cut for this panel. The four frames differ along the wrapper's lower edge: the shimmer. |
 | `rose` | 8 | 150 ms | The owner's own rose drawing, carried over from the previous keyboard and re-cut for this panel. A slow sway, with the bloom anchored so only the stem and the leaf tips move. |
-| `night_sky` | 1 | — | The night-sky Artwork carried over from the previous keyboard (its boot splash there), 126x24, pasted at (1, 4) — the centre of a 128x32 panel — and committed here at the panel's size. Already pixel art, not redrawn. |
+| `night_sky` | 8 | 160 ms | The owner's own night sky — stars, a UFO, a palm and a hut on the shore — drawn at 32x88 in panel orientation and rotated into the 88-pixel safe area. Three things move: a few stars blink, the UFO's thruster tail retracts and regrows, and the palm rocks by one pixel. |
 
 All four are monochrome one-bit — PNG bit depth 1, colour type 0 (greyscale),
 no ancillary chunks at all, so no text, no comment, no time stamp and no profile
@@ -59,9 +59,13 @@ drawing, by `.research/art/rose_convert.py`: binarise at ink threshold 140,
   here are the ink only. The reduction is lossy by nature (a 1024 px drawing on a
   128 px-wide panel); what is committed is the resulting one-bit art, which the
   firmware data reproduces exactly.
-* `night_sky` is the previous keyboard's boot splash, carried over as an Artwork,
-  already one-bit pixel art at 126x24; only its position on this panel was chosen
-  here.
+* `night_sky` is the owner's own drawing, supplied in panel orientation — 32 wide,
+  88 down — and rotated 90° clockwise into framebuffer orientation, so it fills
+  the Artwork's 88-pixel safe area exactly, the panel's bottom row landing on
+  framebuffer x 0. Its three motions are a blink schedule over a handful of
+  isolated stars (two dark in any one frame, none in frame 0), the thruster's
+  tail retracting and regrowing against a lit core, and the palm rocking one
+  pixel either side of a rest pose that frame 0 holds.
 
 Frame 0 of each is what ticket 07 shipped. Since ticket 08 the frame count and
 the delay travel with the piece and the Peripheral Status Screen animates a

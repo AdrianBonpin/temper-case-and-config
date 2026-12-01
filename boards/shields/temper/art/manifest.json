@@ -24,26 +24,26 @@
       "frames": [
         {
           "master": "chocolate-0.png",
-          "pixels_sha256": "db206b5ec7c08293546c4eba472032c8a2b687a455d36810cdff442f19f81823"
+          "pixels_sha256": "022c75a7467da2f9ce093f2edee2fbda4b866de43f33cc65aafe06556abcba80"
         },
         {
           "master": "chocolate-1.png",
-          "pixels_sha256": "9303cae5e2d89dbe6d96d3c660f683911a8703484f8d6f000a48e24aa9e8cecf"
+          "pixels_sha256": "408d60a357f3ec1989c91edd1c5b39a8ec56657bb71a18e1a8790ffebfb25087"
         },
         {
           "master": "chocolate-2.png",
-          "pixels_sha256": "1d25fbe0c0470c8abd73cbefb9622121ba54b1d9525c3765c69ce8b15f042178"
+          "pixels_sha256": "23dec6036bda4c96c8ecd5a5d77a2150540cafaf76592fac01dbf1dd2eb779dd"
         },
         {
           "master": "chocolate-3.png",
-          "pixels_sha256": "f7aa15c633cb004b7b5c031e394533d1cb61b7ac9124e94041db2b4ded185033"
+          "pixels_sha256": "b2e08ee06705dbf2cdf7a6c009b3f4247d1d8c3a2cf2722b9db1e2887b0dc56c"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        24,
+        4,
         3,
-        107,
+        87,
         26
       ]
     },
@@ -53,60 +53,88 @@
       "frames": [
         {
           "master": "dog-0.png",
-          "pixels_sha256": "447f12666e69aa156e1af5f70a0ac5e13742b850f4d5ea6d87bfbd58ed86a294"
+          "pixels_sha256": "844bd91ac6deb5f291d45c07048574ed7a41e5e43dbdb1ccf0c2610e361300d4"
         },
         {
           "master": "dog-1.png",
-          "pixels_sha256": "f6a57a2368d1378c54e456800459edb07d67066d3a2cca7c91eb0e7a898a36df"
+          "pixels_sha256": "752fc33a633430e2fd2a977f2bb03486a875bd039589118e98039f974bd0110f"
         },
         {
           "master": "dog-2.png",
-          "pixels_sha256": "7eb7a812696678fd5961983347772956bc9c5e202500acb6c06b4ff458b97ec9"
+          "pixels_sha256": "6d3f32306b8f139f000483b2713b0bdfb230a31dc001a1ffc161074e9d05012a"
         },
         {
           "master": "dog-3.png",
-          "pixels_sha256": "30c4541d9fa88e4e5231169068a87c00705349bf49c786d41b2b370d4d6baa98"
+          "pixels_sha256": "7cd317f14201eb1b30b2ddbaf2d4d1ccc1d9a86319a3d8ae8c33e8bd96b5ac40"
         },
         {
           "master": "dog-4.png",
-          "pixels_sha256": "237f472a50fb66fcaedca0e92faab6fdac7066ddb875cc499c93fd4dce6edc38"
+          "pixels_sha256": "2d665c2be109f9cc03cb0bb17aafed6047468150d03744895631eebf2a404652"
         },
         {
           "master": "dog-5.png",
-          "pixels_sha256": "5ddf9106aa5c02663644f67e14dbf0329906f4a9d81037c1da054b6769948183"
+          "pixels_sha256": "a09037e94a9c923097af3fe29e95b7439b16f4ae8875eea16500510b8259314c"
         },
         {
           "master": "dog-6.png",
-          "pixels_sha256": "447f12666e69aa156e1af5f70a0ac5e13742b850f4d5ea6d87bfbd58ed86a294"
+          "pixels_sha256": "844bd91ac6deb5f291d45c07048574ed7a41e5e43dbdb1ccf0c2610e361300d4"
         },
         {
           "master": "dog-7.png",
-          "pixels_sha256": "447f12666e69aa156e1af5f70a0ac5e13742b850f4d5ea6d87bfbd58ed86a294"
+          "pixels_sha256": "844bd91ac6deb5f291d45c07048574ed7a41e5e43dbdb1ccf0c2610e361300d4"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        31,
+        25,
         1,
         87,
         30
       ]
     },
     "night_sky": {
-      "frame_count": 1,
-      "frame_delay_ms": 0,
+      "frame_count": 8,
+      "frame_delay_ms": 160,
       "frames": [
         {
           "master": "night_sky-0.png",
-          "pixels_sha256": "aea9223bce8a1666e485dc6d3dadfd1105b327e370dbeafac4d8d4853b856956"
+          "pixels_sha256": "c2e1b1353712a48320ca953cac5e9cf590fb3682c7dd77ff701050eadd8a8525"
+        },
+        {
+          "master": "night_sky-1.png",
+          "pixels_sha256": "bff1ad742bbfbef378118d6fcd61e43948b5bc3b1e65aeb74847ce317989dc7f"
+        },
+        {
+          "master": "night_sky-2.png",
+          "pixels_sha256": "2d91d67f728bbc92e765bcefdf7bb7c73d56047fb2b148b1712084e14fba3589"
+        },
+        {
+          "master": "night_sky-3.png",
+          "pixels_sha256": "f3f8723419ca1beffa3574fef9684e58aecc0740a678f5a9a1fca2603cc7858a"
+        },
+        {
+          "master": "night_sky-4.png",
+          "pixels_sha256": "cacbc61ec3d8515e66af8c61b7d7f878c4e9f2413b37f579b190d74974a1f979"
+        },
+        {
+          "master": "night_sky-5.png",
+          "pixels_sha256": "28a5dd0b70a070d421614d031421624cd561e71e02ad4042e27f246d5bbcb6a2"
+        },
+        {
+          "master": "night_sky-6.png",
+          "pixels_sha256": "4c36ad14f05471195113c15bc61ba6c67947cbf22f2e400835c98c946d0fe970"
+        },
+        {
+          "master": "night_sky-7.png",
+          "pixels_sha256": "07a3d1c5e342284c1b43ac4524db7d41276dc3f071e94ba6e25e08f59eb11cb6"
         }
       ],
       "intrudes_reserved_corner": false,
       "lit_bbox": [
-        3,
-        5,
-        123,
-        26
+        2,
+        0,
+        87,
+        31
       ]
     },
     "rose": {
@@ -129,7 +157,7 @@
   },
   "reserved_corner": {
     "height": 32,
-    "width": 16,
+    "width": 40,
     "x": 88,
     "y": 0
   }

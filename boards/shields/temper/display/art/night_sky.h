@@ -4,11 +4,18 @@
 
 #include "../artwork.h"
 
-#define TEMPER_ART_NIGHT_SKY_FRAME_COUNT 1u
-#define TEMPER_ART_NIGHT_SKY_FRAME_DELAY_MS 0u
+#define TEMPER_ART_NIGHT_SKY_FRAME_COUNT 8u
+#define TEMPER_ART_NIGHT_SKY_FRAME_DELAY_MS 160u
 
 extern const lv_image_dsc_t temper_art_night_sky_frame0;
+extern const lv_image_dsc_t temper_art_night_sky_frame1;
+extern const lv_image_dsc_t temper_art_night_sky_frame2;
+extern const lv_image_dsc_t temper_art_night_sky_frame3;
+extern const lv_image_dsc_t temper_art_night_sky_frame4;
+extern const lv_image_dsc_t temper_art_night_sky_frame5;
+extern const lv_image_dsc_t temper_art_night_sky_frame6;
+extern const lv_image_dsc_t temper_art_night_sky_frame7;
 
-extern const lv_image_dsc_t * const temper_art_night_sky_frames[1];
+extern const lv_image_dsc_t * const temper_art_night_sky_frames[8];
 
 #endif /* TEMPER_ART_NIGHT_SKY_H */
