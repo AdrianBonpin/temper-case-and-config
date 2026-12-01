@@ -95,10 +95,13 @@
 #define TEMPER_VALUE_RIGHT_X 23
 #define TEMPER_VALUE_BASELINE_Y 39   /* the owner: one more pixel down */
 /* The sheet's own gap between two digits, measured from the "95" in its mockup. */
-#define TEMPER_VALUE_GAP 1      /* the owner: 1 px between digits */
+#define TEMPER_VALUE_GAP 1      /* the owner: 1 px between digits, 14 px for three */
 /* Every digit in the value face is 4 px wide, so the cell is fixed at 4 rather than read
  * from the sheet: three digits plus two gaps is 14 px, exactly as the owner specified,
  * and a reading cannot come out a different width because one glyph measured wider. */
+/* Four pixels per digit, from the owner's own pixel map of "100". The sheet's "1" trims
+ * to 3 px of ink, so taking the cell from the measurement made a reading 11 px where the
+ * artwork says 14. The cell is the constant and the ink is right-aligned inside it. */
 #define TEMPER_VALUE_CELL 4
 /* The widest reading is three digits; a fourth would run past the charge mark. */
 #define TEMPER_VALUE_MAX_DIGITS 3

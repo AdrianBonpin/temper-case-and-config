@@ -37,10 +37,10 @@ LV_IMAGE_DECLARE(temper_digit_regular_9);
 
 /* The value and the profile number are drawn in the same face, by the
  * owner's call. The alias names the intent at the call site. */
-#define temper_digit_value temper_digit_bold
-#define temper_digit_value_advance temper_digit_bold_advance
-#define temper_digit_value_foot temper_digit_bold_foot
-#define temper_digit_value_height temper_digit_bold_height
+#define temper_digit_value temper_digit_regular
+#define temper_digit_value_advance temper_digit_regular_advance
+#define temper_digit_value_foot temper_digit_regular_foot
+#define temper_digit_value_height temper_digit_regular_height
 extern const lv_image_dsc_t *const temper_digit_regular[10];
 extern const uint8_t temper_digit_regular_advance[10];
 extern const uint8_t temper_digit_regular_foot[10];
