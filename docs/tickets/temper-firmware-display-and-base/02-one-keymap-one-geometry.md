@@ -62,7 +62,8 @@ is recorded below, and on-device confirmation is the owner's (spec S4/S5).
   [`docs/superpowers/specs/2026-11-29-temper-firmware-display-and-base.md`](../../superpowers/specs/2026-11-29-temper-firmware-display-and-base.md):**
   the goal — reaching the function keys — is kept; the chord is not, because a one-key hold reaches
   the same layer and leaves a hand free. The typing test that this criterion was waiting on is what
-  found this.
+  found this, and **confirmed on hardware 2026-12-02:** holding the right thumb's outer key lights
+  `FUN` and the function keys type.
 - *The modifier-adaptive backspace behaviours behave as their names imply.* Both morphs survive into
   the generated devicetree: `bspc_del` binds `&kp BACKSPACE` / `&kp DELETE` under
   `MOD_LSFT|MOD_RSFT`, and `super_bspc` binds `&kp BACKSPACE` / `&kp LG(BACKSPACE)` under the same
