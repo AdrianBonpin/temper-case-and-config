@@ -6,14 +6,20 @@
 # releases later every file is called the same thing. This renames them on the way
 # out, so what lands in Releases is:
 #
-#     temper-left-v1.3.0.uf2
-#     temper-right-v1.3.0.uf2
-#     temper-reset-v1.3.0.uf2
+#     temper-left-v1.5.3.uf2
+#     temper-right-v1.5.3.uf2
+#     temper-right-night-sky-v1.5.3.uf2
+#     temper-reset-v1.5.3.uf2
+#
+# FOUR files, because the Peripheral half ships two images that differ only in the
+# picture — `chocolate` and the animated `night_sky` — and the owner flashes one of
+# them. Both CI artifacts are named "RIGHT …", so the night_sky one has to be matched
+# before the plain one or the second silently overwrites the first.
 #
 # Usage:
-#   scripts/release.sh v1.3.0              # newest successful tag run for that tag
-#   scripts/release.sh v1.3.0 <run-id>     # a specific run
-#   scripts/release.sh v1.3.0 rc          # mark the release as a pre-release
+#   scripts/release.sh v1.5.3              # newest successful tag run for that tag
+#   scripts/release.sh v1.5.3 <run-id>     # a specific run
+#   scripts/release.sh v1.5.3 rc          # mark the release as a pre-release
 #
 # The version is the tag, so the files and the tag can never disagree.
 set -euo pipefail
@@ -43,12 +49,14 @@ gh run download "$RUN" -D "$WORK"
 
 # The artifacts carry the matrix entry's name; map each to a half. A case rather than
 # an associative array because macOS ships bash 3.2, where `declare -A` fails silently
-# and every lookup is then an unbound variable under `set -u`.
+# and every lookup is then an unbound variable under `set -u`. The night_sky pattern
+# must come before the bare RIGHT one: both artifacts start with "RIGHT".
 made=()
 for f in "$WORK"/firmware/*.uf2; do
     base=$(basename "$f")
     case "$base" in
     LEFT*) half=left ;;
+    RIGHT*night_sky*) half=right-night-sky ;;
     RIGHT*) half=right ;;
     RESET*) half=reset ;;
     *) continue ;;
@@ -58,8 +66,8 @@ for f in "$WORK"/firmware/*.uf2; do
     made+=("$out")
 done
 
-[ ${#made[@]} -eq 3 ] || {
-    echo "release: expected three firmware files, mapped ${#made[@]}" >&2
+[ ${#made[@]} -eq 4 ] || {
+    echo "release: expected four firmware files (left, right, right night_sky, reset), mapped ${#made[@]}" >&2
     ls -l "$WORK"/firmware >&2
     exit 1
 }
