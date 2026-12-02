@@ -58,7 +58,8 @@ fails the build instead of reaching the panel. The picture owns the panel below 
   deleting them removes that ability.
 - **An owned display stack** — no third-party display modules. See above, and
   [ADR 0002](docs/adr/0002-own-the-display-stack.md) for why.
-- **A tri-layer** (navigation + numbers reaches the function layer) and modifier-adaptive backspace
+- **A dedicated function layer on one key** — hold the right thumb's outer key for F1-F12,
+  PRINTSCREEN, SLCK and PAUSE_BREAK under the left hand — and modifier-adaptive backspace
   behaviours.
 - **Sleep after ten minutes idle**, waking on a keypress, with the panel deliberately not blanking
   during short idle so the status is there when you look at it.
