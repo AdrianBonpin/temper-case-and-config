@@ -13,16 +13,29 @@
 &mt { flavor = "tap-preferred"; };
 
 / {
-    /* Holding the navigation and number layers together reaches the function layer.
-     * Layer order below: 0 BASE, 1 MISC, 2 NAV, 3 NUM, 4 FUNC, 5 FPS, 6 FPS_UPPER,
-     * 7 EXTRA_1 ... 10 EXTRA_4 (reserved). Keep this in step with that order. */
-    conditional_layers {
-        compatible = "zmk,conditional-layers";
-        tri_layer {
-            if-layers = <2 3>;
-            then-layer = <4>;
-        };
-    };
+    /* Layer order below: 0 BASE, 1 MISC, 2 NAV, 3 NUM, 4 FUNC, 5 FPS, 6 FPS_UPPER,
+     * 7 EXTRA_1 ... 10 EXTRA_4 (reserved). Every `&lt`/`&tog`/`&mo`/`&to` parameter in
+     * this file is one of those indices. Keep this in step with that order.
+     *
+     * There is no `conditional_layers` node, deliberately. There was one —
+     * `if-layers = <2 3>`, `then-layer = <4>`, so NAV and NUM held together
+     * reached FUNC — and it made the FUNC key unreachable instead.
+     *
+     * A conditional then-layer belongs to the conditional-layer listener. Every
+     * activation of that layer raises zmk_layer_state_changed, and
+     * conditional_layer.c's listener deactivates it again whenever the if-layers
+     * are not both held (conditional_layer_deactivate()). Event listeners run
+     * synchronously, inside the zmk_keymap_layer_activate() that raised them
+     * (app/src/event_manager.c, zmk_event_manager_raise()), so `&lt 4`'s hold was
+     * switched off in the same call stack that switched it on: the panel never
+     * showed FUN and no error was logged, because set_layer_state() saw a
+     * successful activation and a successful deactivation. Only the tap half of
+     * `&lt 4` survived, which is why the key typed DELETE and looked healthy.
+     *
+     * So FUNC has one route, `&lt` on the right thumb's outer key: hold it and the
+     * left hand has F1-F12, PRINTSCREEN, SLCK and PAUSE_BREAK, which is the shape
+     * of the layer below. Giving FUNC a second route means giving it a layer of
+     * its own — re-adding a conditional layer over layer 4 breaks `&lt 4` again. */
 
     behaviors {
         /* Shift+Backspace -> Delete. RSHIFT is kept so right-shift+Backspace also deletes. */

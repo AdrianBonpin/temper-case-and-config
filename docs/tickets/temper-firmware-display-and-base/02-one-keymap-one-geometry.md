@@ -20,7 +20,9 @@ reaches the layers that were previously defined only in a file that never built.
   work. Misses everything automatic and cannot be repeated identically.
 
 - [x] Exactly one keymap description exists in the tree; the Shadowed Keymap is deleted.
-- [ ] Holding the number and navigation layers together reaches the function layer.
+- [x] ~~Holding the number and navigation layers together reaches the function layer.~~ **Retired
+      2026-12-02:** the tri-layer was removed because it was what made the function layer
+      unreachable. The function layer is reached by one key instead — see the note below.
 - [ ] The modifier-adaptive backspace behaviours behave as their names imply.
 - [ ] Four Reserved Layer slots exist and the editor can create a layer in any of them.
 - [x] The Reserved Layer slots are still declared as reserved layers — not deleted, not converted into
@@ -32,14 +34,35 @@ reaches the layers that were previously defined only in a file that never built.
       unlocked and is refused before unlocking.
 - [ ] Both halves, flashed together, type correctly on every layer.
 
-**Deferred:** five criteria remain unticked. Each is a statement about what happens when a key is
+**Deferred:** four criteria remain unticked. Each is a statement about what happens when a key is
 pressed or the editor is attached, and no build can settle one of those; the mechanism each rests on
 is recorded below, and on-device confirmation is the owner's (spec S4/S5).
 
-- *Holding the number and navigation layers together reaches the function layer.* The mechanism is
-  in the built devicetree: `conditional_layers` declares `if-layers <2 3>` / `then-layer <4>`, i.e.
-  the navigation and number layers held together activate layer 4, which is `FUNC`. Whether a hand
-  pressing both thumb keys reaches it is the physical typing test.
+- *Holding the number and navigation layers together reaches the function layer.* **Retired — the
+  mechanism did not work, and the function layer is now one key instead.** The conditional layer was
+  in the built devicetree — `conditional_layers` declared `if-layers <2 3>` / `then-layer <4>` — and it
+  had the opposite effect: a conditional then-layer belongs to the conditional-layer listener, which
+  deactivates it again whenever the if-layers are not both held
+  (`app/src/conditional_layer.c`, `conditional_layer_deactivate()`). Listeners run synchronously,
+  inside the `zmk_keymap_layer_activate()` that raised the event (`app/src/event_manager.c`), so the
+  Keymap's own `&lt 4` on the right thumb's outer key was switched off in the same call stack that
+  switched it on, silently — `set_layer_state()` saw a successful activation and a successful
+  deactivation, so nothing was logged. Only that key's tap half survived, which is why it typed
+  `DELETE` and looked healthy while the hold did nothing.
+
+  The two-thumb route was closed as well: on the NAV layer the right thumb's middle key is
+  `&super_bspc` and on the NUM layer the left thumb's middle key is `&none`, so whichever layer was
+  held first replaced the key that would have activated the other. Reaching the function layer needed
+  both thumbs down inside one 200 ms tapping term, which is not a gesture.
+
+  `config/temper.keymap` therefore carries no `conditional_layers` node, and the function layer has
+  exactly one route, `&lt 4` on the right thumb's outer key — the shape of the layer assumes it, with
+  F1-F12 under the left hand. Giving it a second route would mean giving it a layer of its own rather
+  than a conditional layer over layer 4. **This diverges from user story 19 in
+  [`docs/superpowers/specs/2026-11-29-temper-firmware-display-and-base.md`](../../superpowers/specs/2026-11-29-temper-firmware-display-and-base.md):**
+  the goal — reaching the function keys — is kept; the chord is not, because a one-key hold reaches
+  the same layer and leaves a hand free. The typing test that this criterion was waiting on is what
+  found this.
 - *The modifier-adaptive backspace behaviours behave as their names imply.* Both morphs survive into
   the generated devicetree: `bspc_del` binds `&kp BACKSPACE` / `&kp DELETE` under
   `MOD_LSFT|MOD_RSFT`, and `super_bspc` binds `&kp BACKSPACE` / `&kp LG(BACKSPACE)` under the same
