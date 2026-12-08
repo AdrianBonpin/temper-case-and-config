@@ -6,10 +6,10 @@
 # releases later every file is called the same thing. This renames them on the way
 # out, so what lands in Releases is:
 #
-#     temper-left-v1.5.3.uf2
-#     temper-right-v1.5.3.uf2
-#     temper-right-night-sky-v1.5.3.uf2
-#     temper-reset-v1.5.3.uf2
+#     temper-left-v1.5.4.uf2
+#     temper-right-v1.5.4.uf2
+#     temper-right-night-sky-v1.5.4.uf2
+#     temper-reset-v1.5.4.uf2
 #
 # FOUR files, because the Peripheral half ships two images that differ only in the
 # picture — `chocolate` and the animated `night_sky` — and the owner flashes one of
@@ -17,9 +17,9 @@
 # before the plain one or the second silently overwrites the first.
 #
 # Usage:
-#   scripts/release.sh v1.5.3              # newest successful tag run for that tag
-#   scripts/release.sh v1.5.3 <run-id>     # a specific run
-#   scripts/release.sh v1.5.3 rc          # mark the release as a pre-release
+#   scripts/release.sh v1.5.4              # newest successful tag run for that tag
+#   scripts/release.sh v1.5.4 <run-id>     # a specific run
+#   scripts/release.sh v1.5.4 rc          # mark the release as a pre-release
 #
 # The version is the tag, so the files and the tag can never disagree.
 set -euo pipefail

@@ -109,7 +109,7 @@ publishes four images named for the version:
 | `temper-reset-vX.Y.Z.uf2` | Either half, only to clear stored settings |
 
 Take **one** of the two right-half images, never both: they are the same firmware with a different
-picture, and the panel has one. `v1.5.3` is the current release. Unreleased builds are available as the `firmware` artifact of the
+picture, and the panel has one. `v1.5.4` is the current release. Unreleased builds are available as the `firmware` artifact of the
 newest successful *Build ZMK firmware* run; those keep the workflow's own names
 (`LEFT Temper Wireless nice_nano.uf2` and so on).
 
