@@ -6,7 +6,12 @@ include:
   - board: nice_nano//zmk
     shield: temper_left
     artifact-name: "LEFT Temper Wireless nice_nano"
-    snippet: studio-rpc-usb-uart
+    # DEBUG BRANCH ONLY: the base's own zmk-usb-logging snippet declares a
+    # zephyr,cdc-acm-uart node and points zephyr,console at it, which is what
+    # makes ZMK_USB_LOGGING compile — selecting CONSOLE without a console node
+    # leaves UART_CONSOLE forced on against a board that declares no uart0.
+    # Studio RPC is dropped for this build; it is not needed to read BLE logs.
+    snippet: zmk-usb-logging
   # The Peripheral half carries an Artwork. Which one is a build argument, not a
   # source edit: the shield's CMakeLists.txt turns -DTEMPER_ARTWORK=<name> into
   # the compile definitions that pick one committed data file, and fails the build

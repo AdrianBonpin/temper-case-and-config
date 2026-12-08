@@ -15,22 +15,3 @@
         , <&pro_micro 15 GPIO_ACTIVE_HIGH>
         ;
 };
-
-/*
- * DEBUG BRANCH ONLY — remove with the rest of the debug commit.
- *
- * CONFIG_ZMK_USB_LOGGING selects CONSOLE, which forces UART_CONSOLE on (a
- * `select`, so `.conf` cannot turn it off: "UART_CONSOLE was assigned the value
- * 'n' but got the value 'y'"). The UART log backend compiles against
- * DT_CHOSEN(zephyr_console), which this board never declares, so the build stops
- * at '__device_dts_ord_DT_CHOSEN_zephyr_console_ORD' undeclared.
- *
- * Declaring the chosen node is all that is needed: it only has to exist for the
- * backend to compile. uart0 carries no pin assignment here, so the driver never
- * initialises and the log we actually read is the USB backend's.
- */
-/ {
-    chosen {
-        zephyr,console = &uart0;
-    };
-};
